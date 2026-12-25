@@ -1,9 +1,23 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
 <title>CoinQuest | مكافآت الألعاب</title>
+
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CoinQuest">
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="logo-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="logo-192.png">
+<link rel="apple-touch-icon" href="logo-512.png">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
 body { background:#0a0c10; color:#e5e7eb; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:16px; }
@@ -65,9 +79,43 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
 .modal-box { background:#12161c; border-radius:28px; padding:24px; width:100%; max-width:400px; border:1px solid #2f3a47; max-height:90vh; overflow-y:auto; }
 .modal-box h3 { color:#fbbf24; margin-bottom:16px; font-size:18px; }
 .modal-box .flex-row { justify-content:flex-end; margin-top:16px; }
-.tabs { display:flex; gap:6px; margin-bottom:16px; background:#1a1f28; padding:6px; border-radius:40px; border:1px solid #2a313c; }
-.tab { flex:1; text-align:center; padding:10px 4px; border-radius:30px; font-weight:600; font-size:13px; cursor:pointer; color:#9ca3af; transition:.2s; user-select:none; }
-.tab.active { background:#fbbf24; color:#0a0c10; }
+/* ===== Store tabs (image buttons) ===== */
+.tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+    background: transparent;
+    padding: 0;
+    border: none;
+}
+.tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    height: 78px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #141922;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all .18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.tab img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+}
+.tab:active { transform: scale(.97); }
+.tab.active {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px #fbbf2440, 0 6px 16px rgba(251,191,36,.25);
+}
 .google-btn { background:#fff; color:#1f2937; border:none; border-radius:60px; padding:14px 20px; font-weight:700; font-size:16px; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:10px; box-shadow:0 2px 6px rgba(0,0,0,.4); }
 .google-btn:active { transform:translateY(2px); }
 .google-btn .g-icon { width:20px; height:20px; }
@@ -103,15 +151,540 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
 .insufficient-info .cur { color:#fbbf24; font-weight:700; }
 .insufficient-info .need { color:#ef4444; font-weight:700; }
 #secretAdminDot { position:fixed; bottom:4px; right:4px; width:22px; height:22px; background:rgba(251,191,36,0.001); border-radius:50%; cursor:pointer; z-index:9999; -webkit-tap-highlight-color:transparent; }
+/* ===== Product cards — same height + gift badge ===== */
+#productsContainer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+}
+.store-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 14px 12px;
+    margin-bottom: 0;
+    min-height: 300px;
+}
+.store-item .store-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    width: 100%;
+    flex: 1;
+}
+.store-title {
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.3;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.store-cost {
+    font-size: 13px;
+    color: #fbbf24;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.store-image {
+    width: 100%;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #141922;
+    border: 1px solid #2a313c;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+.store-image img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+.store-item .btn.btn-small {
+    width: 100%;
+    margin-top: auto;
+    padding: 11px 10px;
+    font-size: 14px;
+}
+.gift-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #fbbf24;
+    color: #0a0c10;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    z-index: 2;
+    line-height: 1;
+}
+.store-item.disabled .gift-badge { opacity: .5; }
+/* ===== Confirm Redeem Modal ===== */
+#confirmRedeemModal .modal-box {
+    max-width: 360px;
+    padding: 22px 20px;
+}
+.confirm-product {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.confirm-product .confirm-img {
+    width: 100%;
+    max-width: 200px;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #141922;
+    border: 1px solid #2a313c;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+.confirm-product .confirm-img img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+.confirm-product .confirm-title {
+    font-weight: 700;
+    font-size: 16px;
+    color: #e5e7eb;
+}
+.confirm-product .confirm-cost {
+    font-size: 14px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.confirm-points {
+    background: #1a1f28;
+    border-radius: 14px;
+    padding: 12px 14px;
+    border: 1px solid #2a313c;
+    margin-bottom: 16px;
+}
+.confirm-points .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 4px 0;
+    color: #9ca3af;
+}
+.confirm-points .row strong { color: #e5e7eb; }
+.confirm-points .row.after strong { color: #22c55e; }
+.confirm-points .row.after strong.negative { color: #ef4444; }
+/* ===== ID field in confirm modal ===== */
+#confirmIdWrap { margin-bottom: 14px; }
+#confirmIdWrap label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #9ca3af;
+    font-weight: 600;
+}
+#confirmIdWrap input {
+    width: 100%;
+    background: #1e2530;
+    border: 1px solid #2f3a47;
+    border-radius: 14px;
+    padding: 14px 16px;
+    color: white;
+    font-size: 15px;
+    outline: none;
+    transition: .2s;
+}
+#confirmIdWrap input:focus { border-color: #fbbf24; }
+#confirmIdError {
+    color: #ef4444;
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+}
+#confirmIdError.show { display: block; }
+
+/* ===== My Orders (orders page) ===== */
+.order-card {
+    background: #1e2530;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #2a313c;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.order-card .order-img {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #141922;
+    border: 1px solid #2a313c;
+    border-radius: 14px;
+    overflow: hidden;
+}
+.order-card .order-img img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+.order-card .order-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.order-card .order-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #e5e7eb;
+}
+.order-card .order-cost {
+    font-size: 13px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.order-card .order-meta {
+    font-size: 11px;
+    color: #9ca3af;
+    word-break: break-all;
+}
+.order-card .order-id {
+    font-size: 11px;
+    color: #6b7280;
+    word-break: break-all;
+}
+.order-card .status-badge { align-self: flex-start; }
+
+/* ===== Support button (fixed bottom) ===== */
+#supportBtn {
+    position: fixed;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fbbf24;
+    color: #0a0c10;
+    border: none;
+    border-radius: 60px;
+    padding: 10px 20px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 2px 0 #b9820e;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    -webkit-tap-highlight-color: transparent;
+}
+#supportBtn:active { transform: translateX(-50%) translateY(2px); }
+#supportBtn::before { content: "✉️"; font-size: 14px; }
+
+/* add bottom padding so fixed button doesn't cover content */
+.app-container { padding-bottom: 90px; }
+/* ===== Admin: products & offers management ===== */
+.admin-section { margin-bottom: 16px; }
+.admin-section h3 { color: #fbbf24; font-size: 16px; margin-bottom: 10px; }
+.admin-item {
+    background: #1e2530;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #2a313c;
+}
+.admin-item .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+.admin-item .row label { font-size: 12px; color: #9ca3af; font-weight: 600; min-width: 70px; }
+.admin-item .row input, .admin-item .row select {
+    flex: 1;
+    background: #12161c;
+    border: 1px solid #2f3a47;
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: white;
+    font-size: 13px;
+    outline: none;
+}
+.admin-item .row input:focus, .admin-item .row select:focus { border-color: #fbbf24; }
+.admin-item .row input[type="checkbox"] { flex: 0 0 auto; width: 20px; height: 20px; }
+.admin-item .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.admin-item .actions button { flex: 1; padding: 8px 10px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: none; min-width: 70px; }
+.admin-item .actions .btn-save { background: #22c55e; color: #0a0c10; }
+.admin-item .actions .btn-del { background: #ef4444; color: white; }
+.admin-item .actions .btn-toggle2 { background: #fbbf24; color: #0a0c10; }
+.admin-item .row.off { opacity: .6; }
+.admin-add-btn {
+    background: #22c55e;
+    color: #0a0c10;
+    border: none;
+    border-radius: 16px;
+    padding: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 12px;
+}
+.admin-save-msg {
+    background: #22c55e20;
+    color: #22c55e;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: none;
+}
+.admin-save-msg.show { display: block; }
+.admin-menu .btn4 {
+    flex: 1;
+    background: #1a1f28;
+    color: #9ca3af;
+    border: 1px solid #2a313c;
+    padding: 10px 4px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+}
+.admin-menu .btn4.active {
+    background: #fbbf24;
+    color: #0a0c10;
+    border-color: #fbbf24;
+}
+/* ===== Admin Orders — New Layout ===== */
+.admin-cats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.admin-cat {
+    background: #1a1f28;
+    border: 1.5px solid #2a313c;
+    border-radius: 14px;
+    padding: 12px 6px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    color: #9ca3af;
+    transition: .18s;
+    -webkit-tap-highlight-color: transparent;
+}
+.admin-cat:hover { border-color: #fbbf2450; color: #e5e7eb; }
+.admin-cat.active {
+    background: #fbbf24;
+    color: #0a0c10;
+    border-color: #fbbf24;
+    box-shadow: 0 4px 0 #b9820e;
+}
+.admin-cat .cat-count {
+    display: inline-block;
+    background: #ef4444;
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 10px;
+    margin-right: 4px;
+    min-width: 18px;
+}
+.admin-cat.active .cat-count {
+    background: #0a0c10;
+    color: #fbbf24;
+}
+.admin-cat .cat-count.zero { display: none; }
+
+/* Status sub-tabs */
+.admin-statuses {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    background: #141922;
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid #2a313c;
+}
+.admin-status {
+    flex: 1;
+    padding: 8px 6px;
+    text-align: center;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 12px;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: .18s;
+    -webkit-tap-highlight-color: transparent;
+}
+.admin-status.active {
+    background: #2a313c;
+    color: #fbbf24;
+}
+.admin-status .st-count {
+    display: inline-block;
+    background: #fbbf2420;
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-right: 3px;
+}
+.admin-status .st-count.zero { display: none; }
+
+.admin-search {
+    width: 100%;
+    background: #141922;
+    border: 1px solid #2f3a47;
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 14px;
+}
+.admin-search:focus { border-color: #fbbf24; }
+.admin-search::placeholder { color: #6b7280; }
+
+/* Order card */
+.admin-order-card {
+    background: #1e2530;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid #2a313c;
+}
+.admin-order-card .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #9ca3af;
+    gap: 8px;
+}
+.admin-order-card .row strong {
+    color: #e5e7eb;
+    text-align: left;
+    word-break: break-all;
+    font-weight: 600;
+}
+.admin-order-card .row .copy-val {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #fbbf24;
+    font-weight: 700;
+}
+.admin-order-card .copy-btn {
+    background: #fbbf2420;
+    color: #fbbf24;
+    border: 1px solid #fbbf2440;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 4px;
+}
+.admin-order-card .copy-btn:active { transform: scale(.95); }
+.admin-order-card .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+.admin-order-card .actions button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+    min-width: 80px;
+}
+.admin-empty {
+    background: #1a1f28;
+    padding: 24px;
+    border-radius: 20px;
+    text-align: center;
+    color: #6b7280;
+    border: 1px dashed #2f3a47;
+    margin-top: 10px;
+}
+/* ===== PWA Install Button ===== */
+#installBtn {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #22c55e;
+    color: #0a0c10;
+    border: none;
+    border-radius: 60px;
+    padding: 10px 22px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 2px 0 #16a34a;
+    z-index: 950;
+    -webkit-tap-highlight-color: transparent;
+    animation: pulseInstall 2s infinite;
+}
+#installBtn:active { transform: translateX(-50%) translateY(2px); }
+@keyframes pulseInstall {
+    0%, 100% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 2px 0 #16a34a, 0 0 0 0 rgba(34,197,94,.7); }
+    50% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 2px 0 #16a34a, 0 0 0 12px rgba(34,197,94,0); }
+}
+
+/* iOS Instructions Modal */
+#iosInstallModal .modal-box { text-align: center; }
+#iosInstallModal .ios-step {
+    background: #1a1f28;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid #2a313c;
+    text-align: right;
+    font-size: 14px;
+    line-height: 1.6;
+}
+#iosInstallModal .ios-step strong { color: #fbbf24; }
 </style>
 </head>
 <body>
 
 <div class="app-container" id="appContainer">
     <div class="header">
-        <div class="logo" id="logoClickArea">Coin<span>Quest</span></div>
-        <div class="balance-box" id="balanceDisplay" onclick="handleBalanceClick()">0</div>
+    <div class="logo" id="logoClickArea" style="display:flex; align-items:center; gap:8px;">
+        <img src="logo-192.png" alt="CoinQuest" style="width:28px; height:28px; border-radius:8px; object-fit:cover;">
+        <span>Coin<span>Quest</span></span>
     </div>
+    <div class="balance-box" id="balanceDisplay" onclick="handleBalanceClick()">0</div>
+</div>
 
     <div class="notif-area" id="notifArea"></div>
 
@@ -145,16 +718,22 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 
     <div id="page-store" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>🛒 المتجر</h2>
-        <div class="tabs">
-            <div class="tab active" data-tab="pubg" onclick="switchTab('pubg')">PUBG</div>
-            <div class="tab" data-tab="freefire" onclick="switchTab('freefire')">Free Fire</div>
-            <div class="tab" data-tab="money" onclick="switchTab('money')">المال</div>
+    <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
+    <h2>🛒 المتجر</h2>
+    <div class="tabs">
+        <div class="tab active" data-tab="pubg" onclick="switchTab('pubg')">
+            <img src="pubg-logo.png" alt="PUBG" onerror="this.parentNode.textContent='PUBG';">
         </div>
-        <div id="productsContainer"></div>
-        <div class="note">⚠️ لا نطلب أبداً كلمة سر حساب اللعبة — فقط ID اللاعب الرقمي أو عنوان محفظة USDT.</div>
+        <div class="tab" data-tab="freefire" onclick="switchTab('freefire')">
+            <img src="freefire-logo.png" alt="Free Fire" onerror="this.parentNode.textContent='Free Fire';">
+        </div>
+        <div class="tab" data-tab="money" onclick="switchTab('money')">
+            <img src="usdt-logo.png" alt="USDT" onerror="this.parentNode.textContent='USDT';">
+        </div>
     </div>
+    <div id="productsContainer"></div>
+    <div class="note">⚠️ لا نطلب أبداً كلمة سر حساب اللعبة — فقط ID اللاعب الرقمي أو عنوان محفظة USDT.</div>
+</div>
 
     <div id="page-my-orders" class="page">
         <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
@@ -188,28 +767,58 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 
     <div id="page-terms" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>📜 شروط الاستخدام</h2>
-        <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.8; color:#d1d5db;">
-            <p>باستخدامك CoinQuest فإنك توافق على الشروط. الموقع مستقل ولا يتبع لـ PUBG أو Free Fire. لا نطلب كلمة سر حساب اللعبة أبداً.</p>
-        </div>
-    </div>
-
-    <div id="page-admin" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>🛠️ لوحة الإدارة</h2>
-        <div class="admin-menu">
-            <button class="active" data-admin="orders" onclick="switchAdmin('orders')">الطلبات</button>
-            <button data-admin="accounts" onclick="switchAdmin('accounts')">الحسابات</button>
-            <button data-admin="store" onclick="switchAdmin('store')">إدارة المتجر</button>
-        </div>
-        <div id="admin-panel-orders" class="admin-panel active"></div>
-        <div id="admin-panel-accounts" class="admin-panel"></div>
-        <div id="admin-panel-store" class="admin-panel"></div>
+    <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
+    <h2>📜 شروط الاستخدام</h2>
+    <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.8; color:#d1d5db;">
+        <p>باستخدامك CoinQuest فإنك توافق على الشروط. الموقع مستقل ولا يتبع لـ PUBG أو Free Fire. لا نطلب كلمة سر حساب اللعبة أبداً.</p>
     </div>
 </div>
 
+   <div id="page-admin" class="page">
+    <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
+    <h2>🛠️ لوحة الإدارة</h2>
+
+    <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+        <button onclick="openAdminLogoutModal()" style="background:#ef444420; color:#ef4444; border:1px solid #ef444450; border-radius:14px; padding:10px 16px; font-weight:700; font-size:13px; cursor:pointer;">
+            🚪 تسجيل الخروج
+        </button>
+    </div>
+    <div class="admin-menu">
+        <button class="btn4 active" data-admin="orders" onclick="switchAdmin('orders')">الطلبات</button>
+        <button class="btn4" data-admin="accounts" onclick="switchAdmin('accounts')">الحسابات</button>
+        <button class="btn4" data-admin="offers" onclick="switchAdmin('offers')">عروض كسب النقاط</button>
+        <button class="btn4" data-admin="products" onclick="switchAdmin('products')">منتجات المتجر</button>
+    </div>
+    <div id="admin-panel-orders" class="admin-panel active"></div>
+    <div id="admin-panel-accounts" class="admin-panel"></div>
+    <div id="admin-panel-offers" class="admin-panel"></div>
+    <div id="admin-panel-products" class="admin-panel"></div>
+</div>
+
+ 
+
 <div id="secretAdminDot" title="."></div>
+
+<!-- ADMIN LOGIN MODAL -->
+<div id="adminLoginModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3>🔒 دخول الأدمن</h3>
+        <p style="color:#9ca3af; font-size:13px; text-align:center; margin-bottom:14px;">سجّل دخولك للوصول للوحة</p>
+        <div class="input-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="adminEmailInput" placeholder="example@gmail.com" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>كلمة السر</label>
+            <input type="password" id="adminPasswordInput" placeholder="••••••••" autocomplete="off">
+        </div>
+        <div id="adminLoginError" style="color:#ef4444; font-size:12px; text-align:center; margin-bottom:10px; display:none;"></div>
+        <div class="flex-row" style="justify-content:center;">
+            <button class="btn-outline btn-small" onclick="closeAdminLoginModal()">إلغاء</button>
+            <button class="btn-small" id="adminLoginBtn" onclick="doAdminLogin()">دخول</button>
+        </div>
+    </div>
+</div>
 
 <div id="redeemModal" class="modal-overlay hidden">
     <div class="modal-box">
@@ -230,6 +839,38 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 </div>
 
+<!-- CONFIRM REDEEM MODAL -->
+<div id="confirmRedeemModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3>تأكيد الاستبدال</h3>
+        <div class="confirm-product">
+            <div class="confirm-img">
+                <img id="confirmImg" src="" alt="">
+            </div>
+            <div class="confirm-title" id="confirmTitle">-</div>
+            <div class="confirm-cost" id="confirmCost">-</div>
+        </div>
+        <div class="confirm-points">
+            <div class="row">
+                <span>نقاطك الحالية:</span>
+                <strong id="confirmCurrent">0</strong>
+            </div>
+            <div class="row after">
+                <span>نقاطك بعد الاستبدال:</span>
+                <strong id="confirmAfter">0</strong>
+            </div>
+        </div>
+        <div id="confirmIdWrap">
+            <label id="confirmIdLabel" for="confirmIdInput">حط ID اللاعب</label>
+            <input type="text" id="confirmIdInput" placeholder="" autocomplete="off">
+            <div id="confirmIdError">حط الـ ID أولاً</div>
+        </div>
+        <div class="flex-row">
+            <button class="btn-outline btn-small" onclick="closeConfirmRedeem()">إلغاء</button>
+            <button class="btn-small" id="confirmRedeemBtn" onclick="doConfirmRedeem()">تأكيد الاستبدال</button>
+        </div>
+    </div>
+</div>
 <div id="insufficientModal" class="modal-overlay hidden">
     <div class="modal-box">
         <div class="insufficient-title">الرصيد غير كافي</div>
@@ -258,8 +899,50 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 </div>
 
+<!-- ADMIN LOGOUT MODAL -->
+<div id="adminLogoutModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3>🚪 تسجيل الخروج</h3>
+        <p style="color:#9ca3af; font-size:13px; text-align:center; margin-bottom:16px;">اختر طريقة الخروج:</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <button onclick="doAdminLogout(false)" style="background:#fbbf24; color:#0a0c10; border:none; border-radius:14px; padding:14px; font-weight:800; font-size:14px; cursor:pointer;">
+                تسجيل الخروج من هذا الجهاز
+            </button>
+            <button onclick="doAdminLogout(true)" style="background:#ef4444; color:white; border:none; border-radius:14px; padding:14px; font-weight:800; font-size:14px; cursor:pointer;">
+                تسجيل الخروج من جميع الأجهزة
+            </button>
+            <button onclick="closeAdminLogoutModal()" style="background:transparent; color:#9ca3af; border:1px solid #2f3a47; border-radius:14px; padding:12px; font-weight:700; font-size:13px; cursor:pointer;">
+                إلغاء
+            </button>
+        </div>
+        <div id="adminLogoutMsg" style="color:#ef4444; font-size:12px; text-align:center; margin-top:10px; display:none;"></div>
+    </div>
+</div>
+<!-- iOS Install Instructions -->
+<div id="iosInstallModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3>📲 تثبيت التطبيق</h3>
+        <p style="color:#9ca3af; font-size:13px; margin-bottom:14px;">لتثبيت التطبيق على آيفون:</p>
+        <div class="ios-step" style="background:#1a1f28; border-radius:14px; padding:14px; margin-bottom:10px; border:1px solid #2a313c; text-align:right; font-size:14px; line-height:1.6;">
+            <strong style="color:#fbbf24;">1.</strong> اضغط زر <strong>المشاركة</strong> (📤) في متصفح Safari
+        </div>
+        <div class="ios-step" style="background:#1a1f28; border-radius:14px; padding:14px; margin-bottom:10px; border:1px solid #2a313c; text-align:right; font-size:14px; line-height:1.6;">
+            <strong style="color:#fbbf24;">2.</strong> انزل تحت واختر <strong>"إضافة إلى الشاشة الرئيسية"</strong>
+        </div>
+        <div class="ios-step" style="background:#1a1f28; border-radius:14px; padding:14px; margin-bottom:10px; border:1px solid #2a313c; text-align:right; font-size:14px; line-height:1.6;">
+            <strong style="color:#fbbf24;">3.</strong> اضغط <strong>"إضافة"</strong> في الأعلى
+        </div>
+        <div class="flex-row" style="justify-content:center;">
+            <button class="btn-small" onclick="closeIosInstallModal()">تمام</button>
+        </div>
+    </div>
+</div>
+<!-- PWA Install Button -->
+<button id="installBtn" style="display:none;">📲 حمّل التطبيق</button>
+<button id="supportBtn" onclick="openSupportEmail()">الدعم عبر البريد</button>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
 const ADMIN_PIN = "1234";
 const firebaseConfig = {
@@ -290,7 +973,31 @@ const STORE_CATALOG = {
 };
 
 let state = { balance:0, email:null, uid:null, displayName:null, blocked:false, orders:[], notifications:[], dailyTasks:[{id:1,name:'تابعنا على TikTok',points:50,link:'https://www.tiktok.com/',completed:false},{id:2,name:'شاهد فيديو',points:20,link:'',completed:false}], offerCompanies:[{name:'Monlix',link:'',ready:false},{name:'AdswedMedia',link:'',ready:false}], pendingRedeem:null, pendingPointsAction:null, returnPage:null, returnAction:null, storeCatalog:null, currentTab:'pubg' };
-let firebaseReady=false, auth=null;
+let firebaseReady=false, auth=null, db=null, firestoreReady=false;
+let adminOrdersFilter = { cat: 'freefire', status: 'pending', search: '' };
+let liveConfig = {
+    offers: [
+        { id:'tiktok', name:'تابعنا على TikTok', points:50, link:'https://www.tiktok.com/', active:true },
+        { id:'watch',  name:'شاهد إعلان',        points:20, link:'', active:true }
+    ],
+    products: {
+        pubg: [
+            { id:'pubg_60',  name:'60 شدة',     cost:100, gift:'',   active:true, category:'pubg' },
+            { id:'pubg_325', name:'300+25 شدة', cost:500, gift:'',   active:true, category:'pubg' },
+            { id:'pubg_660', name:'600+60 شدة', cost:999, gift:'',   active:true, category:'pubg' }
+        ],
+        freefire: [
+            { id:'ff_100', name:'100 جوهرة',        cost:100, gift:'',   active:true, category:'freefire' },
+            { id:'ff_210', name:'200+10 جوهرة',     cost:200, gift:'10',  active:true, category:'freefire' },
+            { id:'ff_570', name:'500+70 جوهرة',     cost:500, gift:'70',  active:true, category:'freefire' }
+        ],
+        money: [
+            { id:'usdt_1',  name:'1 USDT',  cost:100, gift:'', active:true, category:'money' },
+            { id:'usdt_5',  name:'5 USDT',  cost:500, gift:'', active:true, category:'money' },
+            { id:'usdt_10', name:'10 USDT', cost:999, gift:'', active:true, category:'money' }
+        ]
+    }
+};
 
 function saveAll() {
     localStorage.setItem('coinquest_user', JSON.stringify({balance:state.balance,email:state.email,uid:state.uid,displayName:state.displayName,blocked:state.blocked,orders:state.orders,notifications:state.notifications,dailyTasks:state.dailyTasks,offerCompanies:state.offerCompanies}));
@@ -318,7 +1025,23 @@ function isLoggedIn(){ return !!state.email && !!state.uid; }
 function requireLogin(action, returnPage){ if(isLoggedIn()){if(action)action();return true;} state.returnPage=returnPage||'store'; state.returnAction=action||null; showPage('register'); const msg=document.getElementById('authMsg'); msg.style.display='block'; msg.textContent='⚠️ سجّل عبر Google أولاً مشان تكمل'; return false; }
 function navigateToMyOrders(){ if(!isLoggedIn()){requireLogin(()=>showPage('my-orders'),'my-orders');return;} showPage('my-orders'); }
 function handleBalanceClick(){ if(!isLoggedIn()){requireLogin(()=>showPage('home'),'home');return;} showPage('home'); }
-function showPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); const pg=document.getElementById('page-'+id); if(pg)pg.classList.add('active'); if(id==='tasks')renderTasks(); if(id==='my-orders')renderOrders(); if(id==='register')renderRegister(); if(id==='store')renderStore(); if(id==='admin')switchAdmin('orders'); updateBalanceDisplay(); window.scrollTo({top:0,behavior:'smooth'}); }
+function showPage(id){
+    // حماية صفحة الأدمن — لا تفتح إلا بعد تسجيل دخول الأدمن
+    if(id === 'admin' && !isAdminUnlocked()){
+        requestAdminAccess();
+        return;
+    }
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    const pg = document.getElementById('page-'+id);
+    if(pg) pg.classList.add('active');
+    if(id==='tasks') renderTasks();
+    if(id==='my-orders') renderOrders();
+    if(id==='register') renderRegister();
+    if(id==='store') renderStore();
+    if(id==='admin') switchAdmin('orders');
+    updateBalanceDisplay();
+    window.scrollTo({top:0,behavior:'smooth'});
+}
 function renderNotifications(){ const a=document.getElementById('notifArea'); a.innerHTML=''; state.notifications.slice(-5).forEach(n=>{ const d=document.createElement('div'); d.className='notif '+(n.type||'info'); d.innerHTML=`<span>${escapeHtml(n.text)}</span><button class="close-btn" onclick="dismissNotification(${n.id})">✕</button>`; a.appendChild(d); }); }
 function addNotification(t,type){ type=type||'info'; const n={id:Date.now()+Math.random(),text:t,type}; state.notifications.push(n); if(state.notifications.length>20)state.notifications=state.notifications.slice(-20); saveAll(); renderNotifications(); }
 function dismissNotification(id){ state.notifications=state.notifications.filter(n=>n.id!==id); saveAll(); renderNotifications(); }
@@ -333,31 +1056,156 @@ function completeTask(id){ requireLogin(()=>{ const t=state.dailyTasks.find(x=>x
 function switchTab(n){ state.currentTab=n; document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===n)); renderProducts(); }
 function renderStore(){ if(!state.currentTab)state.currentTab='pubg'; document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===state.currentTab)); renderProducts(); }
 function renderProducts(){
-    const c=document.getElementById('productsContainer'); if(!c)return;
-    const cat=state.currentTab||'pubg'; const items=state.storeCatalog[cat]||[];
-    c.innerHTML='';
-    if(items.length===0){ c.innerHTML='<div class="empty-msg">لا توجد منتجات</div>'; return; }
-    items.forEach(item=>{ const d=document.createElement('div'); d.className='store-item'+(item.active?'':' disabled'); d.innerHTML=`<div class="store-info"><div class="store-title">${escapeHtml(item.title)}</div><div class="store-cost">${item.cost} نقطة</div>${!item.active?'<div class="store-unavailable">غير متوفر حالياً</div>':''}</div><button class="btn btn-small" onclick="handleRedeemClick('${item.id}')" ${item.active?'':'disabled'}>طلب</button>`; c.appendChild(d); });
+    const c = document.getElementById('productsContainer');
+    if(!c) return;
+    const cat = state.currentTab || 'pubg';
+    const items = state.storeCatalog[cat] || [];
+    c.innerHTML = '';
+    if(items.length === 0){
+        c.innerHTML = '<div class="empty-msg">لا توجد منتجات</div>';
+        return;
+    }
+
+    // صورة المنتج حسب القسم
+    const imgFile = {
+        pubg:     'uc.png',
+        freefire: 'diamond.png',
+        money:    'money.png'
+    }[cat] || '';
+
+    items.forEach(item => {
+        const d = document.createElement('div');
+        d.className = 'store-item' + (item.active ? '' : ' disabled');
+        const hasGift = item.title.includes('هدية');
+d.innerHTML = `
+    ${hasGift ? '<div class="gift-badge">هدية</div>' : ''}
+    <div class="store-info">
+        <div class="store-title">${escapeHtml(item.title)}</div>
+        <div class="store-cost">بقيمة ${item.cost} نقطة</div>
+        ${!item.active ? '<div class="store-unavailable">غير متوفر حالياً</div>' : ''}
+    </div>
+    <div class="store-image">
+        <img src="${imgFile}" alt="${escapeHtml(item.title)}" onerror="this.style.display='none';this.parentNode.style.display='none';">
+    </div>
+    <button class="btn btn-small" onclick="handleRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>استبدال</button>
+`;
+        c.appendChild(d);
+    });
 }
 function findItemById(id){ for(const cat of ['pubg','freefire','money']){ const it=state.storeCatalog[cat].find(x=>x.id===id); if(it)return {item:it,category:cat}; } return null; }
 function handleRedeemClick(itemId){
     if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId),'store'); return; }
     const f=findItemById(itemId); if(!f)return; const {item,category}=f;
     if(!item.active){ alert('هذا العرض غير متوفر حالياً'); return; }
-    if(state.balance<item.cost){ document.getElementById('insuffCur').textContent=state.balance; document.getElementById('insuffNeed').textContent=item.cost; document.getElementById('insufficientModal').classList.remove('hidden'); return; }
-    state.pendingRedeem={item,category};
-    document.getElementById('redeemTitle').textContent=item.title;
-    document.getElementById('redeemCost').textContent=item.cost+' نقطة';
-    document.getElementById('redeemAfter').textContent=(state.balance-item.cost)+' نقطة';
-    if(item.type==='playerId'){ document.getElementById('redeemLabel').textContent='حط ID اللاعب'; document.getElementById('redeemInput').placeholder='123456789'; }
-    else { document.getElementById('redeemLabel').textContent='حط عنوان محفظة USDT'; document.getElementById('redeemInput').placeholder='T...'; }
-    document.getElementById('redeemInput').value='';
-    document.getElementById('redeemModal').classList.remove('hidden');
-    setTimeout(()=>document.getElementById('redeemInput').focus(),100);
+
+    if(state.balance < item.cost){
+        const missing = item.cost - state.balance;
+        document.getElementById('insuffCur').textContent = state.balance;
+        document.getElementById('insuffNeed').textContent = item.cost;
+        const info = document.querySelector('#insufficientModal .insufficient-info');
+        if(info){
+            info.innerHTML = `نقاطك لا تكفي<br>رصيدك الحالي: <span class="cur">${state.balance}</span> نقطة<br>بتحتاج: <span class="need">${item.cost}</span> نقطة<br>ينقصك: <span class="need">${missing}</span> نقطة`;
+        }
+        document.getElementById('insufficientModal').classList.remove('hidden');
+        return;
+    }
+
+    state.pendingRedeem = { item, category };
+    const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[category] || '';
+    document.getElementById('confirmImg').src = imgFile;
+    document.getElementById('confirmImg').alt = item.title;
+    document.getElementById('confirmTitle').textContent = item.title;
+    document.getElementById('confirmCost').textContent = 'بقيمة ' + item.cost + ' نقطة';
+    document.getElementById('confirmCurrent').textContent = state.balance + ' نقطة';
+    const after = state.balance - item.cost;
+    const afterEl = document.getElementById('confirmAfter');
+    afterEl.textContent = after + ' نقطة';
+    afterEl.classList.toggle('negative', after < 0);
+
+    // إعداد حقل ID حسب نوع المنتج
+    const isWallet = item.type === 'wallet';
+    document.getElementById('confirmIdLabel').textContent = isWallet ? 'حط عنوان محفظة USDT' : 'حط ID اللاعب';
+    const inp = document.getElementById('confirmIdInput');
+    inp.value = '';
+    inp.placeholder = isWallet ? 'T...' : '123456789';
+    document.getElementById('confirmIdError').classList.remove('show');
+    document.getElementById('confirmRedeemBtn').disabled = false;
+    document.getElementById('confirmRedeemBtn').textContent = 'تأكيد الاستبدال';
+
+    document.getElementById('confirmRedeemModal').classList.remove('hidden');
+    setTimeout(()=>inp.focus(),100);
+}
+
+function closeConfirmRedeem(){
+    document.getElementById('confirmRedeemModal').classList.add('hidden');
+    state.pendingRedeem = null;
+}
+
+function doConfirmRedeem(){
+    const pr = state.pendingRedeem;
+    if(!pr) return;
+
+    // منع الضغط مرتين
+    const btn = document.getElementById('confirmRedeemBtn');
+    if(btn.disabled) return;
+
+    const idInput = document.getElementById('confirmIdInput').value.trim();
+    const errEl = document.getElementById('confirmIdError');
+    if(!idInput){
+        errEl.classList.add('show');
+        return;
+    }
+    errEl.classList.remove('show');
+
+    const { item, category } = pr;
+    if(state.balance < item.cost){
+        closeConfirmRedeem();
+        const missing = item.cost - state.balance;
+        document.getElementById('insuffCur').textContent = state.balance;
+        document.getElementById('insuffNeed').textContent = item.cost;
+        const info = document.querySelector('#insufficientModal .insufficient-info');
+        if(info){
+            info.innerHTML = `نقاطك لا تكفي<br>رصيدك الحالي: <span class="cur">${state.balance}</span> نقطة<br>بتحتاج: <span class="need">${item.cost}</span> نقطة<br>ينقصك: <span class="need">${missing}</span> نقطة`;
+        }
+        document.getElementById('insufficientModal').classList.remove('hidden');
+        return;
+    }
+
+    // منع الضغط مرتين: نعطّل الزر فوراً
+    btn.disabled = true;
+    btn.textContent = 'جاري...';
+
+    // خصم النقاط وإنشاء الطلب
+    state.balance -= item.cost;
+    const order = {
+        id: Date.now() + Math.floor(Math.random()*10000),
+        title: item.title,
+        category: category,
+        cost: item.cost,
+        target: idInput,
+        targetType: item.type,
+        date: new Date().toLocaleString('ar-EG'),
+        status: 'pending',
+        userEmail: state.email,
+        userName: state.displayName || state.email.split('@')[0],
+        uid: state.uid
+    };
+    state.orders.push(order);
+    saveAll();
+    updateBalanceDisplay();
+
+    // إغلاق النافذة والعودة
+    closeConfirmRedeem();
+    showPage('my-orders');
+    addNotification(`تم إنشاء طلب: ${item.title} — قيد المعالجة`, 'info');
 }
 function closeRedeemModal(){ document.getElementById('redeemModal').classList.add('hidden'); state.pendingRedeem=null; }
 function closeInsufficientModal(){ document.getElementById('insufficientModal').classList.add('hidden'); }
 function goCollectPoints(){ closeInsufficientModal(); showPage('tasks'); }
+function openSupportEmail(){
+    const subject = encodeURIComponent('طلب دعم من موقع النقاط');
+    window.location.href = 'mailto:sfntysfynty@gmail.com?subject=' + subject;
+}
 function confirmRedeem(){
     const input=document.getElementById('redeemInput').value.trim();
     if(!input){ alert('الرجاء إدخال المعلومات'); return; }
@@ -370,14 +1218,31 @@ function confirmRedeem(){
 }
 function renderOrders(){
     const c=document.getElementById('ordersContainer');
-    if(state.orders.length===0){ c.innerHTML='<div class="empty-msg">لا يوجد طلبات بعد</div>'; return; }
+    if(state.orders.length===0){
+        c.innerHTML='<div class="empty-msg">ما عندك طلبات بعد</div>';
+        return;
+    }
     c.innerHTML='';
     state.orders.slice().reverse().forEach(o=>{
-        const d=document.createElement('div'); d.className='task-item';
+        const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[o.category] || '';
         let st='قيد المعالجة', sc='status-pending';
-        if(o.status==='approved'){st='تم الشحن ✓';sc='status-approved';}
+        if(o.status==='approved'){st='تم التنفيذ ✓';sc='status-approved';}
         if(o.status==='rejected'){st='مرفوض ✕';sc='status-rejected';}
-        d.innerHTML=`<div class="task-info"><div class="task-name">${escapeHtml(o.title)}</div><div class="task-points">${o.cost} نقطة</div><div style="font-size:11px;color:#9ca3af;">${escapeHtml(o.date)}</div><div style="font-size:11px;color:#6b7280;">${o.targetType==='wallet'?'المحفظة':'ID اللاعب'}: ${escapeHtml(o.target)}</div></div><span class="status-badge ${sc}">${st}</span>`;
+
+        const d=document.createElement('div');
+        d.className='order-card';
+        d.innerHTML = `
+            <div class="order-img">
+                <img src="${imgFile}" alt="${escapeHtml(o.title)}" onerror="this.style.display='none';">
+            </div>
+            <div class="order-body">
+                <div class="order-title">${escapeHtml(o.title)}</div>
+                <div class="order-cost">${o.cost} نقطة</div>
+                <div class="order-meta">${escapeHtml(o.date)}</div>
+                <div class="order-id">${o.targetType==='wallet'?'محفظة USDT':'ID اللاعب'}: ${escapeHtml(o.target)}</div>
+                <span class="status-badge ${sc}">${st}</span>
+            </div>
+        `;
         c.appendChild(d);
     });
 }
@@ -385,32 +1250,464 @@ function renderRegister(){ const lo=document.getElementById('registerLoggedOut')
 function signInWithGoogle(){ if(!firebaseReady||!auth){ alert('⚠️ Firebase لم يتم إعداده.\nاملأ firebaseConfig.'); return; } const p=new firebase.auth.GoogleAuthProvider(); auth.signInWithPopup(p).then(r=>{ const u=r.user; const accs=loadAccounts(); const acc=accs.find(a=>a.uid===u.uid); if(acc&&acc.blocked){auth.signOut();alert('⛔ محظور');return;} const isNew=!localStorage.getItem('coinquest_gift_'+u.uid); state.email=u.email; state.uid=u.uid; state.displayName=u.displayName||u.email.split('@')[0]; state.blocked=acc?!!acc.blocked:false; if(isNew){state.balance+=10;localStorage.setItem('coinquest_gift_'+u.uid,'true');} saveAll(); updateBalanceDisplay(); renderRegister(); addNotification(`مرحباً ${state.displayName}! 🎉`,'info'); const ra=state.returnAction; const rp=state.returnPage||'home'; state.returnPage=null; state.returnAction=null; if(ra)ra(); else showPage(rp); }).catch(e=>{console.error(e);alert('فشل: '+(e.message||'خطأ'));}); }
 function signOutUser(){ if(!firebaseReady||!auth){ state.email=null;state.uid=null;state.displayName=null;saveAll();renderRegister();showPage('home');return; } auth.signOut().then(()=>{ state.email=null;state.uid=null;state.displayName=null;state.orders=[];state.notifications=[];state.balance=0;saveAll();updateBalanceDisplay();renderNotifications();renderRegister();showPage('home'); }); }
 
-let logoTaps=0, logoTapTimer=null;
-function openAdminPanel(){ showPage('admin'); switchAdmin('orders'); }
-function handleLogoClick(){ logoTaps++; if(logoTapTimer)clearTimeout(logoTapTimer); logoTapTimer=setTimeout(()=>{logoTaps=0;},5000); if(logoTaps>=5){ logoTaps=0; if(logoTapTimer)clearTimeout(logoTapTimer); openAdminPanel(); } }
-function handleSecretDot(){ openAdminPanel(); }
-document.addEventListener('keydown', function(e){ if(e.ctrlKey&&e.shiftKey&&(e.key==='A'||e.key==='a')){ e.preventDefault(); openAdminPanel(); } });
+// ============================================
+// ADMIN — Email/Password Login
+// ============================================
+const ADMIN_EMAIL = "sfntysfynty@gmail.com";
+let adminLoggedIn = false;
 
-function switchAdmin(p){ document.querySelectorAll('.admin-menu button').forEach(b=>b.classList.toggle('active',b.dataset.admin===p)); document.querySelectorAll('.admin-panel').forEach(x=>x.classList.toggle('active',x.id==='admin-panel-'+p)); if(p==='orders')renderAdminOrders(); if(p==='accounts')renderAdminAccounts(); if(p==='store')renderAdminStore(); }
+function requestAdminAccess(){
+    // إذا مسجّل دخول كأدمن → افتح اللوحة مباشرة
+    if (adminLoggedIn && auth && auth.currentUser && auth.currentUser.email === ADMIN_EMAIL) {
+        showPage('admin');
+        switchAdmin('orders');
+        return;
+    }
+    document.getElementById('adminEmailInput').value = '';
+    document.getElementById('adminPasswordInput').value = '';
+    document.getElementById('adminLoginError').style.display = 'none';
+    document.getElementById('adminLoginModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('adminEmailInput').focus(), 100);
+}
 
-function renderAdminOrders(){
-    const c=document.getElementById('admin-panel-orders');
-    const all=loadAllOrders().sort((a,b)=>b.id-a.id);
-    if(all.length===0){ c.innerHTML='<div class="empty-msg">لا يوجد طلبات</div>'; return; }
-    c.innerHTML='';
-    all.forEach(o=>{
-        const d=document.createElement('div'); d.className='admin-order';
-        let st='قيد المعالجة', sc='status-pending';
-        if(o.status==='approved'){st='مقبول ✓';sc='status-approved';}
-        if(o.status==='rejected'){st='مرفوض ✕';sc='status-rejected';}
-        let act='';
-        if(o.status==='pending'){ act=`<div class="actions"><button class="btn-approve" onclick="approveOrder(${o.id})">مقبول</button><button class="btn-reject" onclick="rejectOrder(${o.id})">مرفوض</button></div>`; }
-        d.innerHTML=`<div class="row"><span>اللاعب:</span><strong>${escapeHtml(o.userName||'-')}</strong></div><div class="row"><span>الإيميل:</span><strong>${escapeHtml(o.userEmail||'-')}</strong></div><div class="row"><span>الطلب:</span><strong>${escapeHtml(o.title)}</strong></div><div class="row"><span>النقاط:</span><strong>${o.cost} نقطة</strong></div><div class="row"><span>${o.targetType==='wallet'?'المحفظة':'ID اللاعب'}:</span><strong style="color:#fbbf24;">${escapeHtml(o.target)}</strong></div><div class="row"><span>التاريخ:</span><strong>${escapeHtml(o.date)}</strong></div><div class="row"><span>الحالة:</span><strong><span class="status-badge ${sc}">${st}</span></strong></div>${act}`;
-        c.appendChild(d);
+function closeAdminLoginModal(){
+    document.getElementById('adminLoginModal').classList.add('hidden');
+    document.getElementById('adminEmailInput').value = '';
+    document.getElementById('adminPasswordInput').value = '';
+    document.getElementById('adminLoginError').style.display = 'none';
+}
+
+async function doAdminLogin(){
+    const email = document.getElementById('adminEmailInput').value.trim();
+    const password = document.getElementById('adminPasswordInput').value;
+    const errEl = document.getElementById('adminLoginError');
+    const btn = document.getElementById('adminLoginBtn');
+
+    if(!email || !password){
+        errEl.textContent = 'أدخل البريد وكلمة السر';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'جاري...';
+
+    try {
+        const result = await auth.signInWithEmailAndPassword(email, password);
+        const user = result.user;
+
+        if(user.email !== ADMIN_EMAIL){
+            await auth.signOut();
+            errEl.textContent = 'هذا الحساب ليس أدمن';
+            errEl.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = 'دخول';
+            return;
+        }
+
+        // ✅ نجح الدخول
+        adminLoggedIn = true;
+        closeAdminLoginModal();
+        showPage('admin');
+        switchAdmin('orders');
+        btn.disabled = false;
+        btn.textContent = 'دخول';
+    } catch(err){
+        let msg = 'فشل الدخول';
+        if(err.code === 'auth/wrong-password') msg = 'كلمة السر غلط';
+        else if(err.code === 'auth/user-not-found') msg = 'البريد غير مسجّل';
+        else if(err.code === 'auth/invalid-email') msg = 'بريد غير صالح';
+        else if(err.code === 'auth/too-many-requests') msg = 'محاولات كثيرة — انتظر شوي';
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'دخول';
+    }
+}
+
+function isAdminUnlocked(){
+    return adminLoggedIn && auth && auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+}
+
+function resetAdminState(){
+    if(auth && auth.currentUser && auth.currentUser.email === ADMIN_EMAIL){
+        adminLoggedIn = true;
+    } else {
+        adminLoggedIn = false;
+    }
+}
+// ============================================
+// ADMIN — تسجيل الخروج
+// ============================================
+function openAdminLogoutModal(){
+    document.getElementById('adminLogoutMsg').style.display = 'none';
+    document.getElementById('adminLogoutModal').classList.remove('hidden');
+}
+
+function closeAdminLogoutModal(){
+    document.getElementById('adminLogoutModal').classList.add('hidden');
+}
+
+async function doAdminLogout(allDevices){
+    const msgEl = document.getElementById('adminLogoutMsg');
+    const btn1 = document.querySelector('#adminLogoutModal button:nth-child(1)');
+    const btn2 = document.querySelector('#adminLogoutModal button:nth-child(2)');
+
+    if(btn1) btn1.disabled = true;
+    if(btn2) btn2.disabled = true;
+
+    try {
+        if(!auth) throw new Error('no-auth');
+
+        if(allDevices){
+            // ✅ تسجيل الخروج من جميع الأجهزة
+            // Firebase ما فيه طريقة مباشرة لإلغاء كل الجلسات
+            // لكن نستخدم حيلة: نحدّث كلمة السر (تفرض خروج من كل الأجهزة)
+            // لكن هذا يحتاج كلمة السر الحالية — بديل: نغيّر "user" properties
+            // البديل الأبسط: signOut() + نحاول signOut من كل التابات المفتوحة
+
+            // 1) signOut من الجهاز الحالي
+            await auth.signOut();
+
+            // 2) محاولة تسجيل الخروج من التابات التانية المفتوحة
+            try {
+                localStorage.setItem('coinquest_force_logout', String(Date.now()));
+            } catch(e){}
+
+            adminLoggedIn = false;
+            closeAdminLogoutModal();
+            showPage('home');
+            alert('تم تسجيل الخروج من هذا الجهاز. للتأكد من الخروج من جميع الأجهزة: سجّل خروج من المتصفحات التانية يدوياً أو انتظر انتهاء الجلسة.');
+        } else {
+            // ✅ تسجيل الخروج من الجهاز الحالي فقط
+            await auth.signOut();
+            adminLoggedIn = false;
+            closeAdminLogoutModal();
+            showPage('home');
+        }
+
+        // إعادة تفعيل الأزرار
+        if(btn1) btn1.disabled = false;
+        if(btn2) btn2.disabled = false;
+
+    } catch(err){
+        console.error('Logout error:', err);
+        msgEl.textContent = 'فشل تسجيل الخروج: ' + (err.message || 'خطأ');
+        msgEl.style.display = 'block';
+        if(btn1) btn1.disabled = false;
+        if(btn2) btn2.disabled = false;
+    }
+}
+
+// مراقبة "force logout" (للخروج من التابات التانية)
+window.addEventListener('storage', function(e){
+    if(e.key === 'coinquest_force_logout' && e.newValue){
+        // تاب تاني طلب خروج → نخرج
+        if(auth && auth.currentUser){
+            auth.signOut().then(() => {
+                adminLoggedIn = false;
+                showPage('home');
+            });
+        }
+    }
+});
+
+// ============================================
+// ADMIN — طرق الدخول
+// ============================================
+let logoTaps = 0, logoTapTimer = null;
+
+function handleLogoClick(){
+    logoTaps++;
+    if(logoTapTimer) clearTimeout(logoTapTimer);
+    logoTapTimer = setTimeout(()=>{ logoTaps = 0; }, 5000);
+    if(logoTaps >= 5){
+        logoTaps = 0;
+        if(logoTapTimer) clearTimeout(logoTapTimer);
+        requestAdminAccess();
+    }
+}
+
+function handleSecretDot(){ requestAdminAccess(); }
+
+document.addEventListener('keydown', function(e){
+    if(e.ctrlKey && e.shiftKey && (e.key==='A' || e.key==='a')){
+        e.preventDefault();
+        requestAdminAccess();
+    }
+});
+
+// Enter key في نافذة الأدمن
+document.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+        const modal = document.getElementById('adminLoginModal');
+        if(modal && !modal.classList.contains('hidden')){
+            doAdminLogin();
+        }
+    }
+});
+
+function switchAdmin(p){
+    document.querySelectorAll('.admin-menu button').forEach(b=>b.classList.toggle('active',b.dataset.admin===p));
+    document.querySelectorAll('.admin-panel').forEach(x=>x.classList.toggle('active',x.id==='admin-panel-'+p));
+    if(p==='orders') renderAdminOrders();
+    if(p==='accounts') renderAdminAccounts();
+    if(p==='offers') renderAdminOffers();
+    if(p==='products') renderAdminProducts();
+}
+
+// ============================================
+// ADMIN — طلبات (تصميم جديد)
+// ============================================
+function getOrdersByCat(cat){
+    const all = loadAllOrders();
+    return all.filter(o => {
+        if(cat === 'money') return o.category === 'money' || o.targetType === 'wallet';
+        if(cat === 'freefire') return o.category === 'freefire';
+        if(cat === 'pubg') return o.category === 'pubg';
+        return true;
     });
 }
-function approveOrder(id){ const all=loadAllOrders(); const i=all.findIndex(o=>o.id===id); if(i<0)return; all[i].status='approved'; localStorage.setItem('coinquest_all_orders',JSON.stringify(all)); if(state.uid===all[i].uid){ const mi=state.orders.findIndex(o=>o.id===id); if(mi>=0){ state.orders[mi].status='approved'; saveAll(); addNotification(`تم قبول طلبك: ${all[i].title}`,'approved'); renderNotifications(); updateBalanceDisplay(); } } renderAdminOrders(); }
-function rejectOrder(id){ const all=loadAllOrders(); const i=all.findIndex(o=>o.id===id); if(i<0||all[i].status!=='pending')return; all[i].status='rejected'; localStorage.setItem('coinquest_all_orders',JSON.stringify(all)); const accs=loadAccounts(); const ai=accs.findIndex(a=>a.uid===all[i].uid); if(ai>=0){ accs[ai].balance=(accs[ai].balance||0)+all[i].cost; localStorage.setItem('coinquest_accounts',JSON.stringify(accs)); } if(state.uid===all[i].uid){ state.balance+=all[i].cost; const mi=state.orders.findIndex(o=>o.id===id); if(mi>=0)state.orders[mi].status='rejected'; addNotification(`تم رفض طلبك: ${all[i].title} — إرجاع ${all[i].cost} نقطة`,'rejected'); saveAll(); renderNotifications(); updateBalanceDisplay(); } renderAdminOrders(); }
+
+function countByStatus(orders, status){
+    return orders.filter(o => (o.status || 'pending') === status).length;
+}
+
+function renderAdminOrders(){
+    const c = document.getElementById('admin-panel-orders');
+    if(!c) return;
+
+    const allOrders = loadAllOrders();
+
+    // ===== 1) الفلاتر الرئيسية (3 أصناف) =====
+    const cats = [
+        { key: 'freefire', label: 'Free Fire' },
+        { key: 'pubg',     label: 'PUBG' },
+        { key: 'money',    label: 'المال USDT' }
+    ];
+
+    let html = '<div class="admin-cats">';
+    cats.forEach(cat => {
+        const catOrders = getOrdersByCat(cat.key);
+        const pendingCount = catOrders.filter(o => (o.status || 'pending') === 'pending').length;
+        const active = adminOrdersFilter.cat === cat.key ? 'active' : '';
+        html += `<div class="admin-cat ${active}" onclick="setAdminOrdersCat('${cat.key}')">
+            ${cat.label} <span class="cat-count ${pendingCount === 0 ? 'zero' : ''}">${pendingCount}</span>
+        </div>`;
+    });
+    html += '</div>';
+
+    // ===== 2) الفلاتر الفرعية (3 حالات) =====
+    const catOrders = getOrdersByCat(adminOrdersFilter.cat);
+    const statuses = [
+        { key: 'pending',  label: 'قيد المراجعة' },
+        { key: 'approved', label: 'المقبولة' },
+        { key: 'rejected', label: 'المرفوضة' }
+    ];
+
+    html += '<div class="admin-statuses">';
+    statuses.forEach(st => {
+        const cnt = countByStatus(catOrders, st.key);
+        const active = adminOrdersFilter.status === st.key ? 'active' : '';
+        html += `<div class="admin-status ${active}" onclick="setAdminOrdersStatus('${st.key}')">
+            ${st.label} <span class="st-count ${cnt === 0 ? 'zero' : ''}">${cnt}</span>
+        </div>`;
+    });
+    html += '</div>';
+
+    // ===== 3) خانة البحث =====
+    html += `<input type="text" class="admin-search" id="adminOrdersSearch" placeholder="ابحث بالـ ID أو اسم المستخدم..." value="${escapeHtml(adminOrdersFilter.search)}" oninput="setAdminOrdersSearch(this.value)">`;
+
+    // ===== 4) تصفية الطلبات =====
+    let filtered = catOrders.filter(o => (o.status || 'pending') === adminOrdersFilter.status);
+    if(adminOrdersFilter.search.trim() !== ''){
+        const q = adminOrdersFilter.search.trim().toLowerCase();
+        filtered = filtered.filter(o => {
+            const target = (o.target || '').toLowerCase();
+            const user = (o.userName || '').toLowerCase();
+            const email = (o.userEmail || '').toLowerCase();
+            return target.includes(q) || user.includes(q) || email.includes(q);
+        });
+    }
+
+    // ترتيب من الأحدث للأقدم
+    filtered.sort((a, b) => b.id - a.id);
+
+    // ===== 5) عرض الطلبات =====
+    if(filtered.length === 0){
+        html += '<div class="admin-empty">لا توجد طلبات هنا</div>';
+    } else {
+        filtered.forEach(o => {
+            const statusMap = {
+                pending:  { text: 'قيد المراجعة', cls: 'status-pending' },
+                approved: { text: 'مقبول ✓',     cls: 'status-approved' },
+                rejected: { text: 'مرفوض ✕',     cls: 'status-rejected' }
+            };
+            const st = statusMap[o.status || 'pending'];
+
+            let actions = '';
+            if(o.status === 'pending' || !o.status){
+                actions = `
+                    <div class="actions">
+                        <button class="btn-approve" onclick="approveOrder(${o.id})">قبول</button>
+                        <button class="btn-reject" onclick="rejectOrder(${o.id})">رفض</button>
+                    </div>`;
+            } else {
+                actions = `
+                    <div class="actions">
+                        <button class="btn-toggle" onclick="resetOrderToPending(${o.id})">↩ إعادة إلى قيد المراجعة</button>
+                    </div>`;
+            }
+
+            html += `
+                <div class="admin-order-card">
+                    <div class="row"><span>المستخدم:</span><strong>${escapeHtml(o.userName || '-')}</strong></div>
+                    <div class="row"><span>الطلب:</span><strong>${escapeHtml(o.title)} — ${o.cost} نقطة</strong></div>
+                    <div class="row">
+                        <span>${o.targetType === 'wallet' ? 'المحفظة' : 'ID اللاعب'}:</span>
+                        <span class="copy-val">
+                            <strong>${escapeHtml(o.target)}</strong>
+                            <button class="copy-btn" onclick="copyOrderTarget('${escapeHtml(o.target).replace(/'/g,"\\'")}')">نسخ</button>
+                        </span>
+                    </div>
+                    <div class="row"><span>التاريخ:</span><strong>${escapeHtml(o.date)}</strong></div>
+                    <div class="row"><span>الحالة:</span><strong><span class="status-badge ${st.cls}">${st.text}</span></strong></div>
+                    ${actions}
+                </div>`;
+        });
+    }
+
+    c.innerHTML = html;
+}
+
+function setAdminOrdersCat(cat){
+    adminOrdersFilter.cat = cat;
+    adminOrdersFilter.status = 'pending'; // نرجع للحالة الأولى عند تغيير الصنف
+    adminOrdersFilter.search = '';
+    renderAdminOrders();
+}
+
+function setAdminOrdersStatus(status){
+    adminOrdersFilter.status = status;
+    renderAdminOrders();
+}
+
+function setAdminOrdersSearch(val){
+    adminOrdersFilter.search = val;
+    renderAdminOrders();
+    // إعادة التركيز على خانة البحث بعد إعادة الرسم
+    setTimeout(() => {
+        const inp = document.getElementById('adminOrdersSearch');
+        if(inp){ inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    }, 30);
+}
+
+function copyOrderTarget(text){
+    if(!text) return;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(() => {
+            showCopyToast('تم النسخ ✓');
+        }).catch(() => fallbackCopy(text));
+    } else {
+        fallbackCopy(text);
+    }
+}
+
+function fallbackCopy(text){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopyToast('تم النسخ ✓'); }
+    catch(e){ alert('فشل النسخ'); }
+    document.body.removeChild(ta);
+}
+
+function showCopyToast(msg){
+    const toast = document.createElement('div');
+    toast.textContent = msg;
+    toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#22c55e;color:#0a0c10;padding:10px 20px;border-radius:30px;font-weight:800;font-size:13px;z-index:2000;box-shadow:0 6px 20px rgba(0,0,0,.5);';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 1600);
+}
+
+// إعادة الطلب إلى قيد المراجعة (بدون تغيير النقاط)
+function resetOrderToPending(orderId){
+    const all = loadAllOrders();
+    const i = all.findIndex(o => o.id === orderId);
+    if(i < 0) return;
+    const prevStatus = all[i].status;
+
+    // إذا كان مرفوض → ما نرجع النقاط (لأنها رجعت لما رُفض)
+    // إذا كان مقبول → ما نخصم النقاط (لأنها خُصمت لما قُبل)
+    // فقط نغيّر الحالة إلى pending
+    all[i].status = 'pending';
+    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+
+    // إذا الطلب تبع المستخدم الحالي → نحدّث حالته
+    if(state.uid === all[i].uid){
+        const mi = state.orders.findIndex(o => o.id === orderId);
+        if(mi >= 0){
+            state.orders[mi].status = 'pending';
+            saveAll();
+            updateBalanceDisplay();
+        }
+    }
+
+    renderAdminOrders();
+}
+function approveOrder(orderId){
+    const all = loadAllOrders();
+    const i = all.findIndex(o => o.id === orderId);
+    if(i < 0) return;
+    if(all[i].status === 'approved') return; // ما نكرر
+    all[i].status = 'approved';
+    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+
+    if(state.uid === all[i].uid){
+        const mi = state.orders.findIndex(o => o.id === orderId);
+        if(mi >= 0){
+            state.orders[mi].status = 'approved';
+            saveAll();
+            addNotification(`تم قبول طلبك: ${all[i].title}`, 'approved');
+            renderNotifications();
+            updateBalanceDisplay();
+        }
+    }
+    renderAdminOrders();
+}
+
+function rejectOrder(orderId){
+    const all = loadAllOrders();
+    const i = all.findIndex(o => o.id === orderId);
+    if(i < 0) return;
+    if(all[i].status === 'rejected') return; // ما نكرر
+    if(all[i].status === 'approved') return; // إذا مقبول → ما نرفض
+
+    all[i].status = 'rejected';
+    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+
+    // إرجاع النقاط لحساب المستخدم (مرة واحدة فقط)
+    const accs = loadAccounts();
+    const ai = accs.findIndex(a => a.uid === all[i].uid);
+    if(ai >= 0){
+        accs[ai].balance = (accs[ai].balance || 0) + all[i].cost;
+        localStorage.setItem('coinquest_accounts', JSON.stringify(accs));
+    }
+
+    if(state.uid === all[i].uid){
+        state.balance += all[i].cost;
+        const mi = state.orders.findIndex(o => o.id === orderId);
+        if(mi >= 0) state.orders[mi].status = 'rejected';
+        addNotification(`تم رفض طلبك: ${all[i].title} — إرجاع ${all[i].cost} نقطة`, 'rejected');
+        saveAll();
+        renderNotifications();
+        updateBalanceDisplay();
+    }
+    renderAdminOrders();
+}
 
 function renderAdminAccounts(){
     const c=document.getElementById('admin-panel-accounts');
@@ -481,6 +1778,7 @@ function toggleStoreItem(cat, id){
     renderProducts();
 }
 
+
 function initFirebase(){
     const cfg = firebaseConfig.apiKey && firebaseConfig.projectId;
     if (!cfg) { console.warn('Firebase config empty'); return; }
@@ -490,6 +1788,7 @@ function initFirebase(){
         auth = firebase.auth();
         firebaseReady = true;
         auth.onAuthStateChanged(u => {
+        resetAdminState();
             if (u) {
                 const accs = loadAccounts();
                 const acc = accs.find(a => a.uid === u.uid);
@@ -510,7 +1809,329 @@ function initFirebase(){
             const sp = document.getElementById('page-store');
             if (sp && sp.classList.contains('active')) renderProducts();
         });
+        // Firestore
+        initFirestore();
+        loadLiveConfigFromFirestore().then(()=>{
+            applyLiveConfig();
+            subscribeLiveConfig();
+        });
     } catch(e) { console.error(e); }
+}
+
+// ============================================
+// FIRESTORE — LIVE CONFIG
+// ============================================
+function getItemTitle(item){
+    if(item.gift && item.gift !== '' && item.name.indexOf('هدية') === -1){
+        return item.name + ' + ' + item.gift + ' هدية';
+    }
+    return item.name;
+}
+
+function getItemHasGift(item){
+    return item.gift && item.gift !== '';
+}
+
+function applyLiveConfig(){
+    // تحديث dailyTasks من liveConfig
+    if(liveConfig.offers){
+        state.dailyTasks = liveConfig.offers.map(o => ({
+            id: o.id,
+            name: o.name,
+            points: o.points,
+            link: o.link,
+            completed: false
+        }));
+    }
+    // تحديث storeCatalog من liveConfig
+    if(liveConfig.products){
+        state.storeCatalog = {
+            pubg: liveConfig.products.pubg.map(p => ({
+                id: p.id, title: getItemTitle(p), cost: p.cost,
+                gift: p.gift, type: 'playerId', active: p.active
+            })),
+            freefire: liveConfig.products.freefire.map(p => ({
+                id: p.id, title: getItemTitle(p), cost: p.cost,
+                gift: p.gift, type: 'playerId', active: p.active
+            })),
+            money: liveConfig.products.money.map(p => ({
+                id: p.id, title: getItemTitle(p), cost: p.cost,
+                gift: p.gift, type: 'wallet', active: p.active
+            }))
+        };
+    }
+    renderTasks();
+    renderProducts();
+}
+
+function saveLiveConfigToFirestore(){
+    if(!firestoreReady || !db){
+        // fallback: حفظ في localStorage
+        localStorage.setItem('coinquest_live_config', JSON.stringify(liveConfig));
+        return Promise.resolve();
+    }
+    return db.collection('config').doc('main').set(liveConfig).then(()=>{
+        localStorage.setItem('coinquest_live_config', JSON.stringify(liveConfig));
+    }).catch(e => {
+        console.error('Firestore save error:', e);
+        localStorage.setItem('coinquest_live_config', JSON.stringify(liveConfig));
+    });
+}
+
+function loadLiveConfigFromFirestore(){
+    if(!firestoreReady || !db){
+        const saved = localStorage.getItem('coinquest_live_config');
+        if(saved){ try { liveConfig = JSON.parse(saved); } catch(e){} }
+        return Promise.resolve();
+    }
+    return db.collection('config').doc('main').get().then(doc => {
+        if(doc.exists){
+            liveConfig = doc.data();
+            localStorage.setItem('coinquest_live_config', JSON.stringify(liveConfig));
+        } else {
+            // أول مرة — نحفظ الإعدادات الافتراضية
+            saveLiveConfigToFirestore();
+        }
+    }).catch(e => {
+        console.error('Firestore load error:', e);
+    });
+}
+
+function subscribeLiveConfig(){
+    if(!firestoreReady || !db){
+        return;
+    }
+    db.collection('config').doc('main').onSnapshot(doc => {
+        if(doc.exists){
+            liveConfig = doc.data();
+            localStorage.setItem('coinquest_live_config', JSON.stringify(liveConfig));
+            applyLiveConfig();
+        }
+    });
+}
+
+function initFirestore(){
+    if(!firebaseReady || !firebase) return;
+    try {
+        db = firebase.firestore();
+        firestoreReady = true;
+    } catch(e) { console.error('Firestore init error:', e); }
+}
+// ============================================
+// ADMIN — عروض كسب النقاط
+// ============================================
+function renderAdminOffers(){
+    const c = document.getElementById('admin-panel-offers');
+    if(!c) return;
+    c.innerHTML = '';
+
+    const saveMsg = document.createElement('div');
+    saveMsg.id = 'adminOffersSaveMsg';
+    saveMsg.className = 'admin-save-msg';
+    saveMsg.textContent = 'تم الحفظ';
+    c.appendChild(saveMsg);
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'admin-add-btn';
+    addBtn.textContent = '+ إضافة عرض جديد';
+    addBtn.onclick = () => addOffer();
+    c.appendChild(addBtn);
+
+    if(!liveConfig.offers || liveConfig.offers.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = 'لا توجد عروض';
+        c.appendChild(empty);
+        return;
+    }
+
+    liveConfig.offers.forEach((offer, idx) => {
+        const div = document.createElement('div');
+        div.className = 'admin-item';
+        div.innerHTML = `
+            <div class="row">
+                <label>الاسم</label>
+                <input type="text" id="offer-name-${idx}" value="${escapeHtml(offer.name)}">
+            </div>
+            <div class="row">
+                <label>النقاط</label>
+                <input type="number" id="offer-points-${idx}" value="${offer.points}" min="1">
+            </div>
+            <div class="row">
+                <label>الرابط</label>
+                <input type="text" id="offer-link-${idx}" value="${escapeHtml(offer.link || '')}" placeholder="https://...">
+            </div>
+            <div class="row">
+                <label>الحالة</label>
+                <select id="offer-active-${idx}">
+                    <option value="true" ${offer.active ? 'selected' : ''}>مفعّل</option>
+                    <option value="false" ${!offer.active ? 'selected' : ''}>موقوف</option>
+                </select>
+            </div>
+            <div class="actions">
+                <button class="btn-save" onclick="saveOffer(${idx})">حفظ</button>
+                <button class="btn-del" onclick="deleteOffer(${idx})">حذف</button>
+            </div>
+        `;
+        c.appendChild(div);
+    });
+}
+
+function saveOffer(idx){
+    const name = document.getElementById('offer-name-' + idx).value.trim();
+    const points = parseInt(document.getElementById('offer-points-' + idx).value) || 0;
+    const link = document.getElementById('offer-link-' + idx).value.trim();
+    const active = document.getElementById('offer-active-' + idx).value === 'true';
+
+    if(!name || points < 1){ alert('الاسم والنقاط مطلوبان'); return; }
+
+    liveConfig.offers[idx] = { ...liveConfig.offers[idx], name, points, link, active };
+
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        const msg = document.getElementById('adminOffersSaveMsg');
+        if(msg){
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 2000);
+        }
+    });
+}
+
+function addOffer(){
+    const id = 'offer_' + Date.now();
+    liveConfig.offers.push({ id, name: 'عرض جديد', points: 10, link: '', active: true });
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        renderAdminOffers();
+    });
+}
+
+function deleteOffer(idx){
+    if(!confirm('حذف هذا العرض؟')) return;
+    liveConfig.offers.splice(idx, 1);
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        renderAdminOffers();
+    });
+}
+
+// ============================================
+// ADMIN — منتجات المتجر
+// ============================================
+function renderAdminProducts(){
+    const c = document.getElementById('admin-panel-products');
+    if(!c) return;
+    c.innerHTML = '';
+
+    const saveMsg = document.createElement('div');
+    saveMsg.id = 'adminProductsSaveMsg';
+    saveMsg.className = 'admin-save-msg';
+    saveMsg.textContent = 'تم الحفظ';
+    c.appendChild(saveMsg);
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'admin-add-btn';
+    addBtn.textContent = '+ إضافة منتج جديد';
+    addBtn.onclick = () => addProduct();
+    c.appendChild(addBtn);
+
+    ['pubg', 'freefire', 'money'].forEach(cat => {
+        const catLabel = cat === 'pubg' ? 'PUBG' : cat === 'freefire' ? 'Free Fire' : 'USDT';
+        const catTitle = document.createElement('h3');
+        catTitle.style.cssText = 'color:#fbbf24; font-size:15px; margin:14px 0 8px;';
+        catTitle.textContent = catLabel;
+        c.appendChild(catTitle);
+
+        (liveConfig.products[cat] || []).forEach((prod, idx) => {
+            const div = document.createElement('div');
+            div.className = 'admin-item';
+            div.innerHTML = `
+                <div class="row">
+                    <label>الاسم</label>
+                    <input type="text" id="prod-name-${cat}-${idx}" value="${escapeHtml(prod.name)}">
+                </div>
+                <div class="row">
+                    <label>السعر</label>
+                    <input type="number" id="prod-cost-${cat}-${idx}" value="${prod.cost}" min="1">
+                </div>
+                <div class="row">
+                    <label>الهدية</label>
+                    <input type="text" id="prod-gift-${cat}-${idx}" value="${escapeHtml(prod.gift || '')}" placeholder="مثال: 10">
+                </div>
+                <div class="row">
+                    <label>الصنف</label>
+                    <select id="prod-cat-${cat}-${idx}">
+                        <option value="pubg" ${cat === 'pubg' ? 'selected' : ''}>PUBG</option>
+                        <option value="freefire" ${cat === 'freefire' ? 'selected' : ''}>Free Fire</option>
+                        <option value="money" ${cat === 'money' ? 'selected' : ''}>USDT</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <label>الحالة</label>
+                    <select id="prod-active-${cat}-${idx}">
+                        <option value="true" ${prod.active ? 'selected' : ''}>مفعّل</option>
+                        <option value="false" ${!prod.active ? 'selected' : ''}>موقوف</option>
+                    </select>
+                </div>
+                <div class="actions">
+                    <button class="btn-save" onclick="saveProduct('${cat}', ${idx})">حفظ</button>
+                    <button class="btn-del" onclick="deleteProduct('${cat}', ${idx})">حذف</button>
+                </div>
+            `;
+            c.appendChild(div);
+        });
+    });
+}
+
+function saveProduct(cat, idx){
+    const name = document.getElementById(`prod-name-${cat}-${idx}`).value.trim();
+    const cost = parseInt(document.getElementById(`prod-cost-${cat}-${idx}`).value) || 0;
+    const gift = document.getElementById(`prod-gift-${cat}-${idx}`).value.trim();
+    const newCat = document.getElementById(`prod-cat-${cat}-${idx}`).value;
+    const active = document.getElementById(`prod-active-${cat}-${idx}`).value === 'true';
+
+    if(!name || cost < 1){ alert('الاسم والسعر مطلوبان'); return; }
+
+    const prod = liveConfig.products[cat][idx];
+    const updated = { ...prod, name, cost, gift, active, category: newCat };
+
+    if(newCat !== cat){
+        // نقل المنتج للقسم الجديد
+        liveConfig.products[cat].splice(idx, 1);
+        liveConfig.products[newCat].push(updated);
+    } else {
+        liveConfig.products[cat][idx] = updated;
+    }
+
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        const msg = document.getElementById('adminProductsSaveMsg');
+        if(msg){
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 2000);
+        }
+        if(newCat !== cat) setTimeout(renderAdminProducts, 100);
+    });
+}
+
+function addProduct(){
+    const cat = prompt('الصنف: pubg / freefire / money', 'freefire');
+    if(!['pubg', 'freefire', 'money'].includes(cat)) return;
+    const id = cat + '_' + Date.now();
+    liveConfig.products[cat].push({ id, name: 'منتج جديد', cost: 100, gift: '', active: true, category: cat });
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        renderAdminProducts();
+    });
+}
+
+function deleteProduct(cat, idx){
+    if(!confirm('حذف هذا المنتج؟')) return;
+    liveConfig.products[cat].splice(idx, 1);
+    saveLiveConfigToFirestore().then(() => {
+        applyLiveConfig();
+        renderAdminProducts();
+    });
 }
 
 function init(){
@@ -528,6 +2149,118 @@ function init(){
 }
 
 init();
+// ============================================
+// PWA — Install + Service Worker
+// ============================================
+let deferredPrompt = null;
+
+// تسجيل Service Worker
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+            .then(reg => console.log('SW registered:', reg.scope))
+            .catch(err => console.error('SW error:', err));
+    });
+}
+
+// استقبال حدث التثبيت
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    updateInstallButtonVisibility();
+});
+
+// بعد ما يثبّت المستخدم التطبيق
+window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    localStorage.setItem('coinquest_installed', 'true');
+    updateInstallButtonVisibility();
+});
+
+// إذا التطبيق مفتوح كـ standalone (مثبت)
+function isRunningStandalone(){
+    return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true ||
+        document.referrer.includes('android-app://')
+    );
+}
+
+// إظهار/إخفاء زر التحميل
+function updateInstallButtonVisibility(){
+    const btn = document.getElementById('installBtn');
+    if(!btn) return;
+
+    // إذا التطبيق مفتوح كـ standalone → أخفِ الزر
+    if(isRunningStandalone()){
+        btn.style.display = 'none';
+        return;
+    }
+
+    // إذا ثبّت المستخدم التطبيق → أخفِ الزر
+    if(localStorage.getItem('coinquest_installed') === 'true'){
+        btn.style.display = 'none';
+        return;
+    }
+
+    // على Android/Chrome: زر التثبيت التلقائي متاح
+    if(deferredPrompt){
+        btn.style.display = 'block';
+        return;
+    }
+
+    // على iOS: نعرض الزر مع تعليمات
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if(isIOS){
+        btn.style.display = 'block';
+        return;
+    }
+
+    // متصفح ما يدعم التثبيت
+    btn.style.display = 'none';
+}
+
+// عند الضغط على الزر
+document.addEventListener('click', (e) => {
+    if(e.target && e.target.id === 'installBtn'){
+        handleInstallClick();
+    }
+});
+
+async function handleInstallClick(){
+    // إذا عندنا prompt جاهز (Android/Chrome)
+    if(deferredPrompt){
+        deferredPrompt.prompt();
+        const result = await deferredPrompt.userChoice;
+        if(result.outcome === 'accepted'){
+            localStorage.setItem('coinquest_installed', 'true');
+            updateInstallButtonVisibility();
+        } else {
+            document.getElementById('installBtn').style.display = 'none';
+        }
+        deferredPrompt = null;
+        return;
+    }
+
+    // على iOS → نعرض التعليمات
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if(isIOS){
+        document.getElementById('iosInstallModal').classList.remove('hidden');
+        return;
+    }
+
+    // متصفح آخر — ما نقدر نثبت
+    alert('لتثبيت التطبيق:\n- افتح القائمة (⋮) في المتصفح\n- اختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"');
+}
+
+function closeIosInstallModal(){
+    document.getElementById('iosInstallModal').classList.add('hidden');
+}
+
+// نتحقق من حالة التثبيت عند التحميل
+window.addEventListener('load', () => {
+    setTimeout(updateInstallButtonVisibility, 500);
+});
 </script>
 </body>
 </html>
