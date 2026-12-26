@@ -3040,7 +3040,11 @@ function toggleStoreItem(cat, id){
 
 
 function initFirebase(){
+    console.log('🔥 initFirebase called');
+    console.log('📦 firebaseConfig:', firebaseConfig);
+    console.log('🔧 typeof firebase:', typeof firebase);
     const cfg = firebaseConfig.apiKey && firebaseConfig.projectId;
+    console.log('✅ cfg:', cfg);
     if (!cfg) { console.warn('Firebase config empty'); return; }
     if (typeof firebase === 'undefined') { console.warn('Firebase SDK not loaded'); return; }
     try {
@@ -3908,6 +3912,7 @@ function closeIosInstallModal(){
 window.addEventListener('load', () => {
     setTimeout(updateInstallButtonVisibility, 500);
 });
+init();
 </script>
 </body>
 </html>
