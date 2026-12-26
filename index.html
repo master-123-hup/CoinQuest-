@@ -198,12 +198,23 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #141922;
+    background: linear-gradient(90deg, #141922 25%, #1e2530 50%, #141922 75%);
+    background-size: 200% 100%;
+    animation: shimmerBg 1.5s infinite;
     border: 1px solid #2a313c;
     border-radius: 16px;
     overflow: hidden;
     margin-bottom: 10px;
     flex-shrink: 0;
+    position: relative;
+}
+@keyframes shimmerBg {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.store-image.loaded {
+    background: #141922;
+    animation: none;
 }
 .store-image img {
     max-width: 100%;
@@ -1458,6 +1469,35 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
 }
 .pw-eye:active { background: #fbbf2420; }
 .pw-eye:hover { color: #fbbf24; }
+/* ===== Tasks Tabs ===== */
+.tasks-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    background: #1a1f28;
+    padding: 6px;
+    border-radius: 40px;
+    border: 1px solid #2a313c;
+}
+.tasks-tab {
+    flex: 1;
+    background: transparent;
+    color: #9ca3af;
+    border: none;
+    padding: 10px 8px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .2s;
+    -webkit-tap-highlight-color: transparent;
+}
+.tasks-tab.active {
+    background: #fbbf24;
+    color: #0a0c10;
+}
+.tasks-content { display: none; }
+.tasks-content.active { display: block; }
 </style>
 </head>
 <body>
@@ -1502,13 +1542,17 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 
     <div id="page-tasks" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>📋 المهام</h2>
-        <div class="section-title">مهام يومية</div>
-        <div id="dailyTasksContainer"></div>
-        <div class="section-title">شركات العروض</div>
-        <div id="offerCompaniesContainer"></div>
+    <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
+    <h2>📋 المهام</h2>
+
+    <div class="tasks-tabs">
+        <button class="tasks-tab active" data-task-tab="daily" onclick="switchTaskTab('daily')">المهام اليومية</button>
+        <button class="tasks-tab" data-task-tab="offers" onclick="switchTaskTab('offers')">شركات العروض</button>
     </div>
+
+    <div id="dailyTasksContainer" class="tasks-content active"></div>
+    <div id="offerCompaniesContainer" class="tasks-content"></div>
+</div>
 
     <div id="page-store" class="page">
     <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
@@ -2081,13 +2125,13 @@ const STORE_CATALOG = {
     ]
 };
 
-let state = { balance:0, email:null, uid:null, displayName:null, blocked:false, orders:[], notifications:[], dailyTasks:[{id:1,name:'تابعنا على TikTok',points:50,link:'https://www.tiktok.com/',completed:false},{id:2,name:'شاهد فيديو',points:20,link:'',completed:false}], offerCompanies:[{name:'Monlix',link:'',ready:false},{name:'AdswedMedia',link:'',ready:false}], pendingRedeem:null, pendingPointsAction:null, returnPage:null, returnAction:null, storeCatalog:null, currentTab:'pubg' };
+let state = { balance:0, email:null, uid:null, displayName:null, blocked:false, orders:[], notifications:[], dailyTasks:[{id:1,name:'تابعنا على TikTok',points:50,link:'https://www.tiktok.com/',completed:false,active:true,stopNote:''},{id:2,name:'شاهد فيديو',points:20,link:'',completed:false,active:true,stopNote:''}], offerCompanies:[{name:'Monlix',link:'',ready:false,active:true,stopNote:''},{name:'AdswedMedia',link:'',ready:false,active:true,stopNote:''}], pendingRedeem:null, pendingPointsAction:null, returnPage:null, returnAction:null, storeCatalog:null, currentTab:'pubg' };
 let firebaseReady=false, auth=null, db=null, firestoreReady=false;
 let adminOrdersFilter = { cat: 'freefire', status: 'pending', search: '' };
 let liveConfig = {
     offers: [
-        { id:'tiktok', name:'تابعنا على TikTok', points:50, link:'https://www.tiktok.com/', active:true },
-        { id:'watch',  name:'شاهد إعلان',        points:20, link:'', active:true }
+        { id:'tiktok', name:'تابعنا على TikTok', points:50, link:'https://www.tiktok.com/', active:true, stopNote:'' },
+        { id:'watch',  name:'شاهد إعلان',        points:20, link:'', active:true, stopNote:'' }
     ],
     products: {
         pubg: [
@@ -2174,7 +2218,7 @@ function showPage(id){
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
     const pg = document.getElementById('page-'+id);
     if(pg) pg.classList.add('active');
-    if(id==='tasks') renderTasks();
+    if(id==='tasks'){ renderTasks(); switchTaskTab('daily'); }
     if(id==='my-orders') renderOrders();
     if(id==='register') renderRegister();
     if(id==='store') renderStore();
@@ -2188,11 +2232,75 @@ function dismissNotification(id){ state.notifications=state.notifications.filter
 function renderTasks(){
     const dc=document.getElementById('dailyTasksContainer'); dc.innerHTML='';
     if(state.dailyTasks.length===0){ dc.innerHTML='<div class="empty-msg">لا توجد مهام يومية حالياً</div>'; }
-    else { state.dailyTasks.forEach(t=>{ const d=document.createElement('div'); d.className='task-item'; d.innerHTML=`<div class="task-info"><div class="task-name">${escapeHtml(t.name)}</div><div class="task-points">🪙 ${t.points} نقطة</div></div><div class="task-action"><button class="btn-small" onclick="completeTask(${t.id})" ${t.completed?'disabled':''}>${t.completed?'تم ✓':'إكمال'}</button></div>`; dc.appendChild(d); }); }
+    else {
+        state.dailyTasks.forEach(t=>{
+            const isActive = t.active !== false;
+            const stopNote = t.stopNote || 'موقفة حالياً';
+            const d=document.createElement('div');
+            d.className='task-item';
+            d.innerHTML=`
+                <div class="task-info">
+                    <div class="task-name">${escapeHtml(t.name)}</div>
+                    <div class="task-points">🪙 ${t.points} نقطة</div>
+                    ${!isActive ? `<div style="color:#ef4444;font-size:12px;font-weight:700;">${escapeHtml(stopNote)}</div>` : ''}
+                </div>
+                <div class="task-action">
+                    <button class="btn-small" onclick="${isActive ? `completeTask(${t.id})` : `showTaskStopped('${escapeHtml(stopNote).replace(/'/g,'\\\'')}')`}" ${!isActive ? 'style="background:#3f4a5a;color:#8b9bb0;box-shadow:0 4px 0 #1f2630;"' : ''} ${t.completed&&isActive?'disabled':''}>
+                        ${!isActive ? 'موقفة' : t.completed ? 'تم ✓' : 'إكمال'}
+                    </button>
+                </div>
+            `;
+            dc.appendChild(d);
+        });
+    }
+
     const oc=document.getElementById('offerCompaniesContainer'); oc.innerHTML='';
-    state.offerCompanies.forEach(c=>{ const d=document.createElement('div'); d.className='task-item'; d.innerHTML=`<div class="task-info"><div class="task-name">${escapeHtml(c.name)}</div><div class="task-points">قريباً</div></div><div class="task-action"><button class="btn-small" disabled>قريباً</button></div>`; oc.appendChild(d); });
+    state.offerCompanies.forEach(c=>{
+        const isActive = c.active !== false;
+        const stopNote = c.stopNote || 'موقفة حالياً';
+        const d=document.createElement('div');
+        d.className='task-item';
+        d.innerHTML=`
+            <div class="task-info">
+                <div class="task-name">${escapeHtml(c.name)}</div>
+                <div class="task-points">${!isActive ? escapeHtml(stopNote) : 'قريباً'}</div>
+            </div>
+            <div class="task-action">
+                <button class="btn-small" ${!isActive ? `onclick="showTaskStopped('${escapeHtml(stopNote).replace(/'/g,'\\\'')}')" style="background:#3f4a5a;color:#8b9bb0;box-shadow:0 4px 0 #1f2630;"` : 'disabled'}>
+                    ${!isActive ? 'موقفة' : 'قريباً'}
+                </button>
+            </div>
+        `;
+        oc.appendChild(d);
+    });
 }
-function completeTask(id){ requireLogin(()=>{ const t=state.dailyTasks.find(x=>x.id===id); if(!t||t.completed)return; if(t.link)window.open(t.link,'_blank'); t.completed=true; state.balance+=t.points; saveAll(); updateBalanceDisplay(); renderTasks(); addNotification(`حصلت على ${t.points} نقطة من: ${t.name}`,'info'); },'tasks'); }
+
+function showTaskStopped(note){
+    alert('⛔ ' + (note || 'هذه المهمة موقفة حالياً'));
+}
+function switchTaskTab(tab){
+    document.querySelectorAll('.tasks-tab').forEach(b => b.classList.toggle('active', b.dataset.taskTab === tab));
+    document.getElementById('dailyTasksContainer').classList.toggle('active', tab === 'daily');
+    document.getElementById('offerCompaniesContainer').classList.toggle('active', tab === 'offers');
+}
+function completeTask(id){
+    requireLogin(()=>{
+        const t=state.dailyTasks.find(x=>x.id===id);
+        if(!t) return;
+        if(t.active === false){
+            alert('⛔ ' + (t.stopNote || 'هذه المهمة موقفة حالياً'));
+            return;
+        }
+        if(t.completed) return;
+        if(t.link) window.open(t.link,'_blank');
+        t.completed=true;
+        state.balance+=t.points;
+        saveAll();
+        updateBalanceDisplay();
+        renderTasks();
+        addNotification(`حصلت على ${t.points} نقطة من: ${t.name}`,'info');
+    },'tasks');
+}
 function switchTab(n){ state.currentTab=n; document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===n)); renderProducts(); }
 function renderStore(){ if(!state.currentTab)state.currentTab='pubg'; document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===state.currentTab)); renderProducts(); }
 function renderProducts(){
@@ -2200,6 +2308,16 @@ function renderProducts(){
     if(!c) return;
     const cat = state.currentTab || 'pubg';
     const items = state.storeCatalog[cat] || [];
+    // تحميل الصور مسبقاً في cache (مرة واحدة فقط)
+const imgCache = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' };
+Object.values(imgCache).forEach(src => {
+    if(!window._preloadedImages) window._preloadedImages = {};
+    if(!window._preloadedImages[src]){
+        const img = new Image();
+        img.src = src;
+        window._preloadedImages[src] = img;
+    }
+});
     c.innerHTML = '';
     if(items.length === 0){
         c.innerHTML = '<div class="empty-msg">لا توجد منتجات</div>';
@@ -2213,7 +2331,7 @@ function renderProducts(){
         money:    'money.png'
     }[cat] || '';
 
-    items.forEach(item => {
+        items.forEach(item => {
         const d = document.createElement('div');
         d.className = 'store-item' + (item.active ? '' : ' disabled');
         const hasGift = item.title.includes('هدية');
@@ -2225,9 +2343,9 @@ d.innerHTML = `
         ${!item.active ? '<div class="store-unavailable">غير متوفر حالياً</div>' : ''}
     </div>
     <div class="store-image">
-        <img src="${imgFile}" alt="${escapeHtml(item.title)}" onerror="this.style.display='none';this.parentNode.style.display='none';">
+        <img src="${imgFile}" alt="${escapeHtml(item.title)}" loading="lazy" onload="this.parentNode.classList.add('loaded');" onerror="this.style.display='none';this.parentNode.classList.add('loaded');">
     </div>
-    <button class="btn btn-small" onclick="handleRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>استبدال</button>
+    <button class="btn btn-small" onclick="handleRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>${item.active ? 'استبدال' : 'غير متاح'}</button>
 `;
         c.appendChild(d);
     });
@@ -2235,8 +2353,13 @@ d.innerHTML = `
 function findItemById(id){ for(const cat of ['pubg','freefire','money']){ const it=state.storeCatalog[cat].find(x=>x.id===id); if(it)return {item:it,category:cat}; } return null; }
 function handleRedeemClick(itemId){
     if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId),'store'); return; }
-    const f=findItemById(itemId); if(!f)return; const {item,category}=f;
-    if(!item.active){ alert('هذا العرض غير متوفر حالياً'); return; }
+    const f=findItemById(itemId); if(!f){ console.error('Item not found:', itemId); return; }
+    const {item,category}=f;
+
+    if(!item.active){
+        alert('⛔ هذا العرض غير متوفر حالياً');
+        return;
+    }
 
     // إذا النقاط لا تكفي → نافذة نقص النقاط
     if(state.balance < item.cost){
@@ -2282,7 +2405,7 @@ function closeConfirmRedeem(){
 
 function doConfirmRedeem(){
     const pr = state.pendingRedeem;
-    if(!pr) return;
+    if(!pr){ console.error('No pending redeem'); return; }
 
     const btn = document.getElementById('confirmRedeemBtn');
     if(btn.disabled) return;
@@ -2368,7 +2491,7 @@ function renderOrders(){
         d.className='order-card';
         d.innerHTML = `
             <div class="order-img">
-                <img src="${imgFile}" alt="${escapeHtml(o.title)}" onerror="this.style.display='none';">
+                <img src="${imgFile}" alt="${escapeHtml(o.title)}" loading="lazy" onerror="this.style.display='none';">
             </div>
             <div class="order-body">
                 <div class="order-title">${escapeHtml(o.title)}</div>
@@ -3090,14 +3213,16 @@ function startCountdown(){
 function applyLiveConfig(){
     // تحديث dailyTasks من liveConfig
     if(liveConfig.offers){
-        state.dailyTasks = liveConfig.offers.map(o => ({
-            id: o.id,
-            name: o.name,
-            points: o.points,
-            link: o.link,
-            completed: false
-        }));
-    }
+    state.dailyTasks = liveConfig.offers.map(o => ({
+        id: o.id,
+        name: o.name,
+        points: o.points,
+        link: o.link,
+        completed: false,
+        active: o.active !== false,
+        stopNote: o.stopNote || ''
+    }));
+}
     // تحديث storeCatalog من liveConfig
     if(liveConfig.products){
         state.storeCatalog = {
@@ -3223,9 +3348,13 @@ function renderAdminOffers(){
             <div class="row">
                 <label>الحالة</label>
                 <select id="offer-active-${idx}">
-                    <option value="true" ${offer.active ? 'selected' : ''}>مفعّل</option>
-                    <option value="false" ${!offer.active ? 'selected' : ''}>موقوف</option>
+                    <option value="true" ${offer.active !== false ? 'selected' : ''}>مفعّل</option>
+                    <option value="false" ${offer.active === false ? 'selected' : ''}>موقوف</option>
                 </select>
+            </div>
+            <div class="row">
+                <label>ملاحظة الإيقاف</label>
+                <input type="text" id="offer-note-${idx}" value="${escapeHtml(offer.stopNote || '')}" placeholder="موقفة حالياً">
             </div>
             <div class="actions">
                 <button class="btn-save" onclick="saveOffer(${idx})">حفظ</button>
@@ -3241,10 +3370,11 @@ function saveOffer(idx){
     const points = parseInt(document.getElementById('offer-points-' + idx).value) || 0;
     const link = document.getElementById('offer-link-' + idx).value.trim();
     const active = document.getElementById('offer-active-' + idx).value === 'true';
+    const stopNote = (document.getElementById('offer-note-' + idx)?.value || '').trim();
 
     if(!name || points < 1){ alert('الاسم والنقاط مطلوبان'); return; }
 
-    liveConfig.offers[idx] = { ...liveConfig.offers[idx], name, points, link, active };
+    liveConfig.offers[idx] = { ...liveConfig.offers[idx], name, points, link, active, stopNote };
 
     saveLiveConfigToFirestore().then(() => {
         applyLiveConfig();
@@ -3258,7 +3388,7 @@ function saveOffer(idx){
 
 function addOffer(){
     const id = 'offer_' + Date.now();
-    liveConfig.offers.push({ id, name: 'عرض جديد', points: 10, link: '', active: true });
+    liveConfig.offers.push({ id, name: 'عرض جديد', points: 10, link: '', active: true, stopNote: '' });
     saveLiveConfigToFirestore().then(() => {
         applyLiveConfig();
         renderAdminOffers();
@@ -3644,7 +3774,10 @@ function init(){
     document.getElementById('redeemInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmRedeem(); });
     document.getElementById('pointsInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmPointsModal(); });
     renderProducts();
-
+renderAnnouncementBar();
+renderTickerBar();
+renderContest();
+startCountdown();
     // إذا المستخدم مسجّل دخول → الرئيسية
     // إذا مو مسجّل → صفحة التسجيل
     if(isLoggedIn()){
@@ -3663,45 +3796,6 @@ function init(){
     initFirebase();
 }
 
-// ============================================
-// LOGIN SCREEN — Auto Carousel + Countdown
-// ============================================
-(function initLoginScreenAnimations(){
-    // === Weekly Contest Countdown ===
-    function updateCountdown(){
-        const cdDays = document.getElementById('cdDays');
-        if(!cdDays) return;
-
-        // next Sunday 23:59:59 (end of week)
-        const now = new Date();
-        const endOfWeek = new Date(now);
-        endOfWeek.setDate(now.getDate() + (7 - now.getDay()) % 7);
-        if(endOfWeek <= now) endOfWeek.setDate(endOfWeek.getDate() + 7);
-        endOfWeek.setHours(23, 59, 59, 0);
-
-        const diff = endOfWeek - now;
-        if(diff <= 0){
-            cdDays.textContent = '0';
-            document.getElementById('cdHours').textContent = '0';
-            document.getElementById('cdMins').textContent = '0';
-            document.getElementById('cdSecs').textContent = '0';
-            return;
-        }
-
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const mins = Math.floor((diff / (1000 * 60)) % 60);
-        const secs = Math.floor((diff / 1000) % 60);
-
-        cdDays.textContent = days;
-        document.getElementById('cdHours').textContent = hours;
-        document.getElementById('cdMins').textContent = mins;
-        document.getElementById('cdSecs').textContent = secs;
-    }
-    updateCountdown();
-    setInterval(updateCountdown, 1000);
-})();
-init();
 // ============================================
 // PWA — Install + Service Worker
 // ============================================
