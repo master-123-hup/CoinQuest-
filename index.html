@@ -2167,24 +2167,56 @@ let liveConfig = {
 };
 
 function saveAll() {
-    localStorage.setItem('coinquest_user', JSON.stringify({balance:state.balance,email:state.email,uid:state.uid,displayName:state.displayName,blocked:state.blocked,orders:state.orders,notifications:state.notifications,dailyTasks:state.dailyTasks,offerCompanies:state.offerCompanies}));
+    localStorage.setItem('coinquest_user', JSON.stringify({
+        email: state.email,
+        uid: state.uid,
+        displayName: state.displayName,
+        blocked: state.blocked,
+        orders: state.orders,
+        notifications: state.notifications,
+        dailyTasks: state.dailyTasks,
+        offerCompanies: state.offerCompanies
+    }));
     if (state.email && state.uid) {
         const accounts = loadAccounts();
         const idx = accounts.findIndex(a => a.uid === state.uid);
-        const acc = {uid:state.uid,email:state.email,displayName:state.displayName||state.email.split('@')[0],balance:state.balance,blocked:state.blocked,ordersCount:state.orders.length};
-        if (idx>=0) accounts[idx]=acc; else accounts.push(acc);
+        const acc = {
+            uid: state.uid,
+            email: state.email,
+            displayName: state.displayName || state.email.split('@')[0],
+            balance: state.balance,
+            blocked: state.blocked,
+            ordersCount: state.orders.length
+        };
+        if (idx >= 0) accounts[idx] = acc; else accounts.push(acc);
         localStorage.setItem('coinquest_accounts', JSON.stringify(accounts));
     }
     const allOrders = loadAllOrders();
-    state.orders.forEach(o => { const idx = allOrders.findIndex(x=>x.id===o.id); if (idx>=0) allOrders[idx]=o; else allOrders.push(o); });
+    state.orders.forEach(o => {
+        const idx = allOrders.findIndex(x => x.id === o.id);
+        if (idx >= 0) allOrders[idx] = o; else allOrders.push(o);
+    });
     localStorage.setItem('coinquest_all_orders', JSON.stringify(allOrders));
 }
 function loadAccounts(){ try{return JSON.parse(localStorage.getItem('coinquest_accounts')||'[]');}catch(e){return [];} }
 function loadAllOrders(){ try{return JSON.parse(localStorage.getItem('coinquest_all_orders')||'[]');}catch(e){return [];} }
 function loadState() {
     const saved = localStorage.getItem('coinquest_user');
-    if (saved) { try { const p = JSON.parse(saved); state.balance=p.balance??0; state.email=p.email??null; state.uid=p.uid??null; state.displayName=p.displayName??null; state.blocked=p.blocked??false; state.orders=p.orders??[]; state.notifications=p.notifications??[]; if(p.dailyTasks) state.dailyTasks=p.dailyTasks; if(p.offerCompanies) state.offerCompanies=p.offerCompanies; } catch(e){} }
+    if (saved) {
+        try {
+            const p = JSON.parse(saved);
+            state.email = p.email ?? null;
+            state.uid = p.uid ?? null;
+            state.displayName = p.displayName ?? null;
+            state.blocked = p.blocked ?? false;
+            state.orders = p.orders ?? [];
+            state.notifications = p.notifications ?? [];
+            if (p.dailyTasks) state.dailyTasks = p.dailyTasks;
+            if (p.offerCompanies) state.offerCompanies = p.offerCompanies;
+        } catch(e) {}
+    }
     state.storeCatalog = JSON.parse(JSON.stringify(STORE_CATALOG));
+    state.balance = 0;
 }
 function updateBalanceDisplay(){ document.getElementById('balanceDisplay').textContent=state.balance; document.getElementById('statPoints').textContent=state.balance; document.getElementById('statOrders').textContent=state.orders.length; document.getElementById('statApproved').textContent=state.orders.filter(o=>o.status==='approved').length; }
 function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"]/g,m=>m==='&'?'&amp;':m==='<'?'&lt;':m==='>'?'&gt;':m==='"'?'&quot;':m); }
@@ -2505,7 +2537,105 @@ function renderOrders(){
     });
 }
 function renderRegister(){ const lo=document.getElementById('registerLoggedOut'), li=document.getElementById('registerLoggedIn'); if(isLoggedIn()){lo.classList.add('hidden');li.classList.remove('hidden');document.getElementById('userEmailDisplay').textContent=state.email;} else {lo.classList.remove('hidden');li.classList.add('hidden');} }
-function signInWithGoogle(){ if(!firebaseReady||!auth){ alert('⚠️ Firebase لم يتم إعداده.\nاملأ firebaseConfig.'); return; } const p=new firebase.auth.GoogleAuthProvider(); auth.signInWithPopup(p).then(r=>{ const u=r.user; const accs=loadAccounts(); const acc=accs.find(a=>a.uid===u.uid); if(acc&&acc.blocked){auth.signOut();alert('⛔ محظور');return;} const isNew=!localStorage.getItem('coinquest_gift_'+u.uid); state.email=u.email; state.uid=u.uid; state.displayName=u.displayName||u.email.split('@')[0]; state.blocked=acc?!!acc.blocked:false; if(isNew){state.balance+=10;localStorage.setItem('coinquest_gift_'+u.uid,'true');} saveAll(); updateBalanceDisplay(); renderRegister(); addNotification(`مرحباً ${state.displayName}! 🎉`,'info'); const ra=state.returnAction; const rp=state.returnPage||'home'; state.returnPage=null; state.returnAction=null; if(ra)ra(); else showPage(rp); }).catch(e=>{console.error(e);alert('فشل: '+(e.message||'خطأ'));}); }
+// ============================================
+// FIRESTORE — USER COINS
+// ============================================
+async function ensureUserDoc(uid, email, displayName){
+    if(!db) return null;
+    try {
+        const userRef = db.collection('users').doc(uid);
+        const doc = await userRef.get();
+        
+        if(!doc.exists){
+            await userRef.set({
+                coins: 0,
+                email: email || '',
+                displayName: displayName || '',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            console.log('✅ User doc created:', uid);
+            return 0;
+        } else {
+            const data = doc.data();
+            console.log('✅ User doc loaded:', uid, 'coins:', data.coins);
+            return data.coins ?? 0;
+        }
+    } catch(e) {
+        console.error('❌ ensureUserDoc error:', e);
+        return 0;
+    }
+}
+
+async function loadUserCoinsFromFirestore(uid){
+    if(!db) return 0;
+    try {
+        const doc = await db.collection('users').doc(uid).get();
+        if(doc.exists){
+            const data = doc.data();
+            return data.coins ?? 0;
+        }
+        return 0;
+    } catch(e) {
+        console.error('❌ loadUserCoins error:', e);
+        return 0;
+    }
+}
+async function signInWithGoogle(){
+    if(!firebaseReady||!auth){
+        alert('⚠️ Firebase لم يتم إعداده.\nاملأ firebaseConfig.');
+        return;
+    }
+    const p = new firebase.auth.GoogleAuthProvider();
+    try {
+        const r = await auth.signInWithPopup(p);
+        const u = r.user;
+        
+        const accs = loadAccounts();
+        const acc = accs.find(a => a.uid === u.uid);
+        if(acc && acc.blocked){
+            await auth.signOut();
+            alert('⛔ محظور');
+            return;
+        }
+        
+        state.email = u.email;
+        state.uid = u.uid;
+        state.displayName = u.displayName || u.email.split('@')[0];
+        state.blocked = acc ? !!acc.blocked : false;
+        
+        let coins = 0;
+        if(firestoreReady && db){
+            const isNewUser = !localStorage.getItem('coinquest_gift_' + u.uid);
+            coins = await ensureUserDoc(u.uid, u.email, state.displayName);
+            
+            if(isNewUser && coins === 0){
+                try {
+                    await db.collection('users').doc(u.uid).update({
+                        coins: firebase.firestore.FieldValue.increment(10)
+                    });
+                    coins = 10;
+                } catch(e){ console.warn('Gift error:', e); }
+                localStorage.setItem('coinquest_gift_' + u.uid, 'true');
+            }
+        }
+        
+        state.balance = coins;
+        saveAll();
+        updateBalanceDisplay();
+        renderRegister();
+        addNotification(`مرحباً ${state.displayName}! 🎉`, 'info');
+        
+        const ra = state.returnAction;
+        const rp = state.returnPage || 'home';
+        state.returnPage = null;
+        state.returnAction = null;
+        if(ra) ra(); else showPage(rp);
+        
+    } catch(e){
+        console.error(e);
+        alert('فشل: ' + (e.message || 'خطأ'));
+    }
+}
 function signOutUser(){ if(!firebaseReady||!auth){ state.email=null;state.uid=null;state.displayName=null;saveAll();renderRegister();showPage('home');return; } auth.signOut().then(()=>{ state.email=null;state.uid=null;state.displayName=null;state.orders=[];state.notifications=[];state.balance=0;saveAll();updateBalanceDisplay();renderNotifications();renderRegister();showPage('home'); }); }
 
 // ============================================
@@ -3062,6 +3192,13 @@ function initFirebase(){
                 state.displayName = u.displayName || u.email.split('@')[0];
                 state.blocked = acc ? !!acc.blocked : false;
                 saveAll();
+                if(firestoreReady && db){
+    ensureUserDoc(u.uid, u.email, state.displayName).then(coins => {
+        state.balance = coins;
+        updateBalanceDisplay();
+        console.log('✅ Coins loaded from Firestore:', coins);
+    });
+}
             } else {
                 state.email = null; state.uid = null; state.displayName = null;
                 state.orders = []; state.notifications = []; state.balance = 0;
