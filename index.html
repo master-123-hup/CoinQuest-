@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="logo-512.png">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
-body { background:#0a0c10; color:#e5e7eb; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:16px; }
+body { background:#0a0c10; color:#e5e7eb; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:16px 16px 90px; }
 .app-container { width:100%; max-width:500px; background:#12161c; border-radius:32px; padding:24px 20px; box-shadow:0 20px 40px rgba(0,0,0,.7); border:1px solid #2a313c; margin-bottom:20px; }
 .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #2a313c; }
 .logo { font-size:22px; font-weight:800; color:#fbbf24; letter-spacing:-.5px; cursor:pointer; user-select:none; padding:8px 12px; border-radius:12px; transition:.15s; -webkit-tap-highlight-color:transparent; }
@@ -380,26 +380,26 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
 /* ===== Support button (fixed bottom) ===== */
 #supportBtn {
     position: fixed;
-    bottom: 60px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 20px;
+    left: 20px;
     background: #fbbf24;
     color: #0a0c10;
     border: none;
-    border-radius: 60px;
-    padding: 10px 20px;
-    font-weight: 800;
-    font-size: 13px;
+    border-radius: 50%;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    font-size: 0;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 2px 0 #b9820e;
     z-index: 900;
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
     -webkit-tap-highlight-color: transparent;
 }
-#supportBtn:active { transform: translateX(-50%) translateY(2px); }
-#supportBtn::before { content: "✉️"; font-size: 14px; }
+#supportBtn:active { transform: translateY(2px); }
+#supportBtn::before { content: "✉️"; font-size: 22px; }
 
 /* add bottom padding so fixed button doesn't cover content */
 .app-container { padding-bottom: 90px; }
@@ -673,6 +673,538 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     line-height: 1.6;
 }
 #iosInstallModal .ios-step strong { color: #fbbf24; }
+/* ============================================
+   LUXURY LOGIN SCREEN
+   ============================================ */
+#page-register {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+#page-register .back-link { display: none; }
+
+/* === Black Luxury Background + Gold Glow === */
+#page-register::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+        radial-gradient(circle at 20% 10%, rgba(251,191,36,.10), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(251,191,36,.08), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(251,191,36,.04), transparent 60%),
+        #050608;
+    z-index: 0;
+    pointer-events: none;
+}
+#page-register > * { position: relative; z-index: 2; }
+
+/* === Floating Gold Particles === */
+.gold-particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+.gold-particle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: #fbbf24;
+    border-radius: 50%;
+    box-shadow: 0 0 8px 2px rgba(251,191,36,.6), 0 0 16px 4px rgba(251,191,36,.25);
+    animation: floatParticle 14s linear infinite;
+    opacity: 0;
+}
+.gold-particle:nth-child(1)  { left: 8%;  animation-delay: 0s;    animation-duration: 16s; }
+.gold-particle:nth-child(2)  { left: 18%; animation-delay: 2s;    animation-duration: 13s; width: 3px; height: 3px; }
+.gold-particle:nth-child(3)  { left: 28%; animation-delay: 4s;    animation-duration: 18s; width: 5px; height: 5px; }
+.gold-particle:nth-child(4)  { left: 38%; animation-delay: 1s;    animation-duration: 15s; }
+.gold-particle:nth-child(5)  { left: 48%; animation-delay: 6s;    animation-duration: 12s; width: 3px; height: 3px; }
+.gold-particle:nth-child(6)  { left: 58%; animation-delay: 3s;    animation-duration: 17s; }
+.gold-particle:nth-child(7)  { left: 68%; animation-delay: 5s;    animation-duration: 14s; width: 5px; height: 5px; }
+.gold-particle:nth-child(8)  { left: 78%; animation-delay: 2s;    animation-duration: 19s; }
+.gold-particle:nth-child(9)  { left: 88%; animation-delay: 7s;    animation-duration: 13s; width: 3px; height: 3px; }
+.gold-particle:nth-child(10) { left: 95%; animation-delay: 4s;    animation-duration: 16s; }
+@keyframes floatParticle {
+    0%   { transform: translateY(100vh) scale(.6); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* === Container === */
+#page-register .lqs-container {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 30px;
+}
+
+/* === Big Logo === */
+.lqs-logo-wrap {
+    position: relative;
+    text-align: center;
+    margin: 10px 0 6px;
+}
+.lqs-logo {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    color: #fbbf24;
+    background: linear-gradient(120deg, #fbbf24 0%, #fde68a 30%, #fbbf24 50%, #fde68a 70%, #fbbf24 100%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shineText 3s linear infinite;
+    text-shadow: 0 0 30px rgba(251,191,36,.3);
+}
+@keyframes shineText {
+    0%   { background-position: 300% 0; }
+    100% { background-position: -300% 0; }
+}
+.lqs-logo span { color: #e5e7eb; }
+
+/* === Title + Subtitle === */
+.lqs-title {
+    text-align: center;
+    font-size: 19px;
+    font-weight: 800;
+    color: #fbbf24;
+    margin: 8px 0 6px;
+    text-shadow: 0 0 20px rgba(251,191,36,.25);
+}
+.lqs-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #9ca3af;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+
+/* === Winners Ticker (fixed single line, RTL) === */
+.lqs-ticker {
+    background: linear-gradient(90deg, transparent, #1a1f28, transparent);
+    border: 1px solid #fbbf2430;
+    border-radius: 30px;
+    overflow: hidden;
+    height: 44px;
+    margin-bottom: 18px;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.lqs-ticker-track {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    white-space: nowrap;
+    animation: tickerMove 25s linear infinite;
+    will-change: transform;
+    width: max-content;
+}
+.lqs-ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    font-size: 12px;
+    color: #e5e7eb;
+    font-weight: 600;
+    flex-shrink: 0;
+    white-space: nowrap;
+    direction: rtl;
+}
+.lqs-ticker-item strong { color: #fbbf24; }
+.lqs-ticker-item::before { content: "🏆"; font-size: 12px; flex-shrink: 0; }
+.lqs-ticker-item::after {
+    content: "★";
+    color: #fbbf2450;
+    font-size: 10px;
+    margin-right: 10px;
+    margin-left: 10px;
+}
+@keyframes tickerMove {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* === Prizes Grid (Static, 2x2) === */
+.lqs-prizes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.lqs-prize {
+    background: linear-gradient(160deg, #1a1f28, #12161c);
+    border: 1.5px solid #fbbf2450;
+    border-radius: 20px;
+    padding: 16px 10px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.6), inset 0 0 20px rgba(251,191,36,.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 170px;
+    overflow: hidden;
+}
+.lqs-prize-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    background: radial-gradient(circle at 30% 25%, #2a313c, #141922);
+    border-radius: 50%;
+    border: 1.5px solid #fbbf2460;
+    box-shadow: 0 0 20px rgba(251,191,36,.2), inset 0 0 12px rgba(251,191,36,.1);
+    filter: drop-shadow(0 0 6px rgba(251,191,36,.4));
+    flex-shrink: 0;
+}
+.lqs-prize-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fbbf24;
+    line-height: 1.3;
+    text-align: center;
+    word-break: break-word;
+    max-width: 100%;
+}
+.lqs-prize-points {
+    font-size: 11px;
+    color: #9ca3af;
+    font-weight: 600;
+    text-align: center;
+}
+.lqs-prize-points strong { color: #fbbf24; }
+
+/* === Weekly Contest Card === */
+.lqs-contest {
+    background: linear-gradient(135deg, #1a1f28 0%, #2a2420 50%, #1a1f28 100%);
+    border: 1.5px solid #fbbf2460;
+    border-radius: 20px;
+    padding: 16px 14px;
+    text-align: center;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 30px rgba(251,191,36,.1);
+    position: relative;
+    overflow: hidden;
+}
+.lqs-contest::before {
+    content: "";
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: conic-gradient(from 0deg, transparent, rgba(251,191,36,.1), transparent, rgba(251,191,36,.1), transparent);
+    animation: rotateGlow 8s linear infinite;
+    pointer-events: none;
+}
+@keyframes rotateGlow {
+    to { transform: rotate(360deg); }
+}
+.lqs-contest > * { position: relative; z-index: 1; }
+.lqs-contest-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fbbf24;
+    margin-bottom: 6px;
+}
+.lqs-contest-prize {
+    font-size: 15px;
+    font-weight: 800;
+    color: #e5e7eb;
+    margin-bottom: 10px;
+}
+.lqs-countdown {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+.lqs-countdown-box {
+    background: #0a0c10;
+    border: 1px solid #fbbf2450;
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-width: 48px;
+}
+.lqs-countdown-num {
+    font-size: 18px;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1;
+}
+.lqs-countdown-lbl {
+    font-size: 9px;
+    color: #9ca3af;
+    margin-top: 2px;
+}
+
+/* === Features row === */
+.lqs-features {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.lqs-feature {
+    background: #1a1f2840;
+    border: 1px solid #2a313c;
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+}
+.lqs-feature-icon {
+    font-size: 22px;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 0 6px rgba(251,191,36,.4));
+}
+.lqs-feature-text {
+    font-size: 11px;
+    color: #9ca3af;
+    font-weight: 700;
+}
+
+/* === Glass Login Card === */
+.lqs-glass-card {
+    background: linear-gradient(160deg, rgba(26,31,40,.85), rgba(18,22,28,.75));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid #fbbf2460;
+    border-radius: 24px;
+    padding: 22px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05), 0 0 40px rgba(251,191,36,.08);
+    margin-bottom: 16px;
+}
+.lqs-glass-card .lqs-card-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fbbf24;
+    margin-bottom: 16px;
+}
+
+/* === Google Button === */
+.lqs-google-btn {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #0a0c10;
+    border: none;
+    border-radius: 16px;
+    padding: 16px 20px;
+    font-weight: 900;
+    font-size: 16px;
+    cursor: pointer;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    box-shadow: 0 6px 0 #b9820e, 0 10px 30px rgba(251,191,36,.3);
+    transition: all .18s;
+    margin-bottom: 12px;
+}
+.lqs-google-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #b9820e, 0 6px 20px rgba(251,191,36,.3);
+}
+.lqs-google-btn .g-icon { width: 22px; height: 22px; }
+
+/* === Login note === */
+.lqs-note {
+    font-size: 12px;
+    color: #9ca3af;
+    background: #0a0c1040;
+    padding: 12px;
+    border-radius: 12px;
+    border-right: 3px solid #fbbf24;
+    text-align: center;
+    line-height: 1.6;
+}
+.lqs-note strong { color: #fbbf24; }
+
+/* === Footer Links === */
+.lqs-footer {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 14px 0;
+    font-size: 12px;
+}
+.lqs-footer a {
+    color: #9ca3af;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.lqs-footer a:hover { color: #fbbf24; }
+
+/* === Logged In view === */
+.lqs-logged-in {
+    text-align: center;
+}
+.lqs-logged-in .user-badge {
+    background: #1a1f28;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid #fbbf2450;
+    font-size: 14px;
+    color: #9ca3af;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 8px;
+}
+.lqs-logged-in .user-badge strong { color: #fbbf24; word-break: break-all; }
+/* ===== Announcement Ticker (global, under header) ===== */
+#announcementBar {
+    display: none;
+    width: 100%;
+    max-width: 500px;
+    height: 40px;
+    margin: 0 auto 12px;
+    background: linear-gradient(90deg, transparent, #1a1f28, #1a1f28, transparent);
+    border: 1px solid #fbbf2430;
+    border-radius: 30px;
+    overflow: hidden;
+    align-items: center;
+    position: relative;
+}
+#announcementBar.show {
+    display: flex;
+}
+#announcementTrack {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    white-space: nowrap;
+    animation: tickerAnnMove 25s linear infinite;
+    will-change: transform;
+    width: max-content;
+}
+.announcement-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 18px;
+    font-size: 12px;
+    color: #e5e7eb;
+    font-weight: 600;
+    flex-shrink: 0;
+    white-space: nowrap;
+    direction: rtl;
+}
+.announcement-item::after {
+    content: "★";
+    color: #fbbf2450;
+    font-size: 10px;
+    margin-right: 10px;
+    margin-left: 10px;
+}
+@keyframes tickerAnnMove {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* ===== Admin — Announcement section ===== */
+.ann-textarea {
+    width: 100%;
+    background: #141922;
+    border: 1px solid #2f3a47;
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: white;
+    font-size: 13px;
+    outline: none;
+    min-height: 90px;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.6;
+}
+.ann-textarea:focus { border-color: #fbbf24; }
+.ann-toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1a1f28;
+    border: 1px solid #2a313c;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #9ca3af;
+    font-weight: 600;
+}
+.ann-toggle {
+    position: relative;
+    width: 50px;
+    height: 28px;
+    background: #3f4a5a;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: .2s;
+}
+.ann-toggle.on { background: #22c55e; }
+.ann-toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    transition: .2s;
+}
+.ann-toggle.on::after { right: calc(100% - 25px); }
+.ann-preview {
+    background: linear-gradient(90deg, transparent, #1a1f28, transparent);
+    border: 1px solid #fbbf2430;
+    border-radius: 30px;
+    overflow: hidden;
+    height: 44px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+.ann-preview-track {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    white-space: nowrap;
+    animation: tickerAnnMove 20s linear infinite;
+    width: max-content;
+}
+.ann-preview-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 18px;
+    font-size: 12px;
+    color: #e5e7eb;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.ann-preview-item::after {
+    content: "★";
+    color: #fbbf2450;
+    font-size: 10px;
+    margin: 0 10px;
+}
+.ann-empty-note {
+    font-size: 12px;
+    color: #6b7280;
+    text-align: center;
+    padding: 10px;
+    background: #141922;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
 </style>
 </head>
 <body>
@@ -686,7 +1218,14 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     <div class="balance-box" id="balanceDisplay" onclick="handleBalanceClick()">0</div>
 </div>
 
-    <div class="notif-area" id="notifArea"></div>
+<!-- ANNOUNCEMENT BAR -->
+<div id="announcementBar">
+    <div id="announcementTrack"></div>
+</div>
+
+<div class="notif-area" id="notifArea"></div>
+
+    
 
     <div id="page-home" class="page active">
         <div class="stats-row">
@@ -742,35 +1281,271 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
     </div>
 
     <div id="page-register" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>👤 التسجيل</h2>
-        <div id="registerLoggedOut">
-            <div id="authMsg" class="note" style="display:none; border-right-color:#fbbf24; margin-bottom:16px;"></div>
-            <button class="google-btn" onclick="signInWithGoogle()">تسجيل الدخول عبر Google</button>
-            <div class="note">
-                🔒 سنستخدم Google لتسجيل الدخول فقط، ولا نطلب كلمة سر حساب اللعبة أبداً.<br>
-                🎁 تحصل على 10 نقاط هدية عند أول تسجيل.
-            </div>
-        </div>
-        <div id="registerLoggedIn" class="hidden">
-            <div class="user-badge"><span>مسجل الدخول:</span><strong id="userEmailDisplay"></strong></div>
-            <button class="btn-outline btn" onclick="signOutUser()">تسجيل خروج</button>
-        </div>
+    <!-- Gold Particles Background -->
+    <div class="gold-particles">
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
+        <div class="gold-particle"></div>
     </div>
 
-    <div id="page-privacy" class="page">
-        <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
-        <h2>🔐 سياسة الخصوصية</h2>
-        <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.8; color:#d1d5db;">
-            <p>نحن في CoinQuest نحترم خصوصيتك. لا نطلب كلمة سر حساب اللعبة أبداً. CoinQuest موقع مستقل ولا يتبع لـ PUBG أو Free Fire.</p>
+    <div class="lqs-container">
+        <!-- Big Logo -->
+        <div class="lqs-logo-wrap">
+            <div class="lqs-logo">Coin<span>Quest</span></div>
+        </div>
+        <div class="lqs-title">اربح جواهر وشدات مجاناً</div>
+        <div class="lqs-subtitle">نفّذ مهام بسيطة واجمع النقاط واستبدلها بجوائز</div>
+
+  <!-- Winners Ticker -->
+<div class="lqs-ticker">
+    <div class="lqs-ticker-track" id="tickerTrack">
+        <span class="lqs-ticker-item"><strong>أحمد</strong> من مصر شحن <strong>310 جوهرة</strong></span>
+        <span class="lqs-ticker-item"><strong>محمد</strong> من العراق شحن <strong>660 شدة</strong></span>
+        <span class="lqs-ticker-item"><strong>يوسف</strong> من سوريا شحن <strong>100 جوهرة</strong></span>
+        <span class="lqs-ticker-item"><strong>عمر</strong> من السعودية شحن <strong>325 شدة</strong></span>
+        <span class="lqs-ticker-item"><strong>أحمد</strong> من مصر شحن <strong>310 جوهرة</strong></span>
+        <span class="lqs-ticker-item"><strong>محمد</strong> من العراق شحن <strong>660 شدة</strong></span>
+        <span class="lqs-ticker-item"><strong>يوسف</strong> من سوريا شحن <strong>100 جوهرة</strong></span>
+        <span class="lqs-ticker-item"><strong>عمر</strong> من السعودية شحن <strong>325 شدة</strong></span>
+    </div>
+</div>
+
+<!-- Prizes Grid (Static, 2x2) -->
+<div class="lqs-prizes-grid">
+    <div class="lqs-prize">
+        <div class="lqs-prize-icon">💎</div>
+        <div class="lqs-prize-name">جواهر فري فاير</div>
+        <div class="lqs-prize-points">من <strong>100</strong> نقطة</div>
+    </div>
+    <div class="lqs-prize">
+        <div class="lqs-prize-icon">🪖</div>
+        <div class="lqs-prize-name">شدات بوبجي</div>
+        <div class="lqs-prize-points">من <strong>100</strong> نقطة</div>
+    </div>
+    <div class="lqs-prize">
+        <div class="lqs-prize-icon">🎮</div>
+        <div class="lqs-prize-name">بطاقات جوجل بلاي</div>
+        <div class="lqs-prize-points">من <strong>100</strong> نقطة</div>
+    </div>
+    <div class="lqs-prize">
+        <div class="lqs-prize-icon">🎁</div>
+        <div class="lqs-prize-name">بطاقات آيتونز</div>
+        <div class="lqs-prize-points">من <strong>100</strong> نقطة</div>
+    </div>
+</div>
+
+        <!-- Weekly Contest -->
+        <div class="lqs-contest">
+            <div class="lqs-contest-title">🏆 مسابقة هذا الأسبوع</div>
+            <div class="lqs-contest-prize">الفائز يربح <span style="color:#fbbf24;">1060 جوهرة</span></div>
+            <div class="lqs-countdown" id="lqsCountdown">
+                <div class="lqs-countdown-box">
+                    <div class="lqs-countdown-num" id="cdDays">0</div>
+                    <div class="lqs-countdown-lbl">يوم</div>
+                </div>
+                <div class="lqs-countdown-box">
+                    <div class="lqs-countdown-num" id="cdHours">0</div>
+                    <div class="lqs-countdown-lbl">ساعة</div>
+                </div>
+                <div class="lqs-countdown-box">
+                    <div class="lqs-countdown-num" id="cdMins">0</div>
+                    <div class="lqs-countdown-lbl">دقيقة</div>
+                </div>
+                <div class="lqs-countdown-box">
+                    <div class="lqs-countdown-num" id="cdSecs">0</div>
+                    <div class="lqs-countdown-lbl">ثانية</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="lqs-features">
+            <div class="lqs-feature">
+                <div class="lqs-feature-icon">⚡</div>
+                <div class="lqs-feature-text">شحن سريع</div>
+            </div>
+            <div class="lqs-feature">
+                <div class="lqs-feature-icon">🔒</div>
+                <div class="lqs-feature-text">بدون كلمة سر</div>
+            </div>
+            <div class="lqs-feature">
+                <div class="lqs-feature-icon">💬</div>
+                <div class="lqs-feature-text">دعم يومي</div>
+            </div>
+        </div>
+
+        <!-- Glass Login Card -->
+        <div id="registerLoggedOut">
+            <div class="lqs-glass-card">
+                <div class="lqs-card-title">ابدأ الآن — التسجيل عبر Google</div>
+                <div id="authMsg" class="lqs-note" style="display:none; margin-bottom:12px;"></div>
+                <button class="lqs-google-btn" onclick="signInWithGoogle()">
+                    <svg class="g-icon" viewBox="0 0 48 48" style="flex-shrink:0;">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    تسجيل الدخول عبر Google
+                </button>
+                <div class="lqs-note">
+                    🔒 سنستخدم Google لتسجيل الدخول فقط<br>
+                    ولا نطلب <strong>كلمة سر حساب اللعبة</strong> أبداً<br>
+                    🎁 <strong>10 نقاط هدية</strong> عند أول تسجيل
+                </div>
+            </div>
+        </div>
+
+        <div id="registerLoggedIn" class="lqs-logged-in hidden">
+            <div class="lqs-glass-card">
+                <div class="lqs-card-title">✅ أنت مسجّل الدخول</div>
+                <div class="user-badge">
+                    <span>مسجل الدخول:</span>
+                    <strong id="userEmailDisplay"></strong>
+                </div>
+                <button class="btn-outline btn" onclick="signOutUser()">تسجيل خروج</button>
+            </div>
+        </div>
+
+        <!-- Footer Links -->
+        <div class="lqs-footer">
+            <a onclick="showPage('privacy')">سياسة الخصوصية</a>
+            <a onclick="showPage('terms')">شروط الاستخدام</a>
         </div>
     </div>
+</div>
+
+    <div id="page-privacy" class="page">
+    <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
+    <h2>🔐 سياسة الخصوصية</h2>
+    <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.9; color:#d1d5db;">
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">1. البيانات التي نجمعها</p>
+        <p style="margin-bottom:16px;">
+            عند استخدامك CoinQuest، نجمع البيانات التالية فقط:
+        </p>
+        <ul style="padding-right:20px; margin-bottom:16px;">
+            <li><strong>البريد الإلكتروني</strong> — عند التسجيل عبر Google.</li>
+            <li><strong>اسم المستخدم</strong> — الاسم الظاهر في حساب Google.</li>
+            <li><strong>معرف اللاعب (ID)</strong> — الرقم الذي تكتبه عند طلب استبدال المكافآت.</li>
+            <li><strong>سجل النقاط والطلبات</strong> — لتتبع رصيدك وحالة طلباتك.</li>
+        </ul>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">2. كلمة سر حساب اللعبة</p>
+        <p style="margin-bottom:16px;">
+            <strong>لا نطلب كلمة سر حساب اللعبة أبداً.</strong> نحتاج فقط إلى معرف اللاعب الرقمي (ID) أو عنوان محفظة USDT عند استبدال المكافآت.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">3. ملفات تعريف الارتباط (Cookies)</p>
+        <p style="margin-bottom:16px;">
+            نستخدم ملفات تعريف الارتباط (Cookies) وتقنيات التخزين المحلي (localStorage) لتذكر تسجيل دخولك، وحفظ رصيد نقاطك، وتحسين تجربتك في الموقع. يمكنك حذفها من إعدادات المتصفح في أي وقت.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">4. العروض والاستبيانات من شركات خارجية</p>
+        <p style="margin-bottom:16px;">
+            العروض والاستبيانات والمهام المعروضة في الموقع تأتي من <strong>شركات خارجية</strong> (مثل Monlix و AdswedMedia). هذه الشركات قد تجمع بيانات مثل:
+        </p>
+        <ul style="padding-right:20px; margin-bottom:16px;">
+            <li>عنوان IP</li>
+            <li>نوع الجهاز والمتصفح</li>
+            <li>معرفات التتبع لإثبات إكمال العرض</li>
+        </ul>
+        <p style="margin-bottom:16px;">
+            هذه البيانات تُجمع من قبل تلك الشركات وفق سياسات الخصوصية الخاصة بها، ولا نتحكم بها.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">5. عدم بيع البيانات</p>
+        <p style="margin-bottom:16px;">
+            <strong>نحن لا نبيع بيانات المستخدمين</strong> ولا نشاركها مع أي طرف ثالث لأغراض تجارية. بياناتك تُستخدم فقط لتشغيل الموقع ومعالجة طلباتك.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">6. حذف الحساب أو البيانات</p>
+        <p style="margin-bottom:16px;">
+            لطلب حذف حسابك أو بياناتك، راسلنا عبر البريد الإلكتروني:
+        </p>
+        <p style="text-align:center; margin-bottom:16px;">
+            <a href="mailto:sfntysfynty@gmail.com" style="color:#fbbf24; font-weight:700; text-decoration:underline;">sfntysfynty@gmail.com</a>
+        </p>
+        <p style="margin-bottom:8px;">
+            سنقوم بحذف بياناتك خلال مدة أقصاها 7 أيام من استلام طلبك.
+        </p>
+
+        <p style="color:#9ca3af; font-size:12px; text-align:center; margin-top:20px; padding-top:12px; border-top:1px solid #2a313c;">
+            آخر تحديث: 2026
+        </p>
+    </div>
+</div>
 
     <div id="page-terms" class="page">
     <span class="back-link" onclick="showPage('home')">← الرئيسية</span>
     <h2>📜 شروط الاستخدام</h2>
-    <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.8; color:#d1d5db;">
-        <p>باستخدامك CoinQuest فإنك توافق على الشروط. الموقع مستقل ولا يتبع لـ PUBG أو Free Fire. لا نطلب كلمة سر حساب اللعبة أبداً.</p>
+    <div style="background:#1e2530; border-radius:20px; padding:20px; font-size:14px; line-height:1.9; color:#d1d5db;">
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">1. استقلالية الموقع</p>
+        <p style="margin-bottom:16px;">
+            <strong>CoinQuest موقع مستقل</strong> ولا يتبع لـ PUBG أو Free Fire أو أي شركة ألعاب أخرى. جميع أسماء الألعاب وشعاراتها المذكورة هي علامات تجارية مسجلة لأصحابها.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">2. الحد الأدنى للعمر</p>
+        <p style="margin-bottom:16px;">
+            يجب أن يكون عمرك <strong>13 سنة على الأقل</strong> لاستخدام CoinQuest. إذا كان عمرك أقل من ذلك، لا يُسمح لك باستخدام الموقع.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">3. منع الغش</p>
+        <p style="margin-bottom:16px;">
+            <strong>يُمنع منعاً باتاً:</strong>
+        </p>
+        <ul style="padding-right:20px; margin-bottom:16px;">
+            <li>استخدام VPN أو برامج تغيير الموقع</li>
+            <li>إنشاء حسابات متعددة (أكثر من حساب واحد)</li>
+            <li>استخدام أي وسيلة غش للحصول على نقاط</li>
+            <li>استخدام برامج آلية أو bots</li>
+        </ul>
+        <p style="margin-bottom:16px;">
+            كل من يفعل ذلك <strong>تُحذف نقاطه ويُحظر حسابه نهائياً</strong> بدون إشعار مسبق.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">4. تأخير أو إلغاء الشحن</p>
+        <p style="margin-bottom:16px;">
+            قد يتأخر شحن الطلبات أو يُلغى في الحالات التالية:
+        </p>
+        <ul style="padding-right:20px; margin-bottom:16px;">
+            <li>إذا ألغت شركة العروض نقاط العرض (مثلاً لم يُكمل العرض)</li>
+            <li>إذا تم اكتشاف غش في الحصول على النقاط</li>
+            <li>إذا كان معرف اللاعب (ID) غير صحيح</li>
+        </ul>
+        <p style="margin-bottom:16px;">
+            في حالة الإلغاء، تُرجع النقاط إلى حسابك تلقائياً.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">5. تعديل الشروط والأسعار</p>
+        <p style="margin-bottom:16px;">
+            <strong>يحق لنا تعديل هذه الشروط وأسعار المنتجات في أي وقت</strong> بدون إشعار مسبق. التعديلات تسري فور نشرها في الموقع. استمرارك في استخدام الموقع يعني موافقتك على الشروط الجديدة.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">6. طبيعة الخدمة</p>
+        <p style="margin-bottom:16px;">
+            CoinQuest منصة مكافآت تتيح للمستخدمين جمع النقاط عبر إكمال المهام والعروض، ثم استبدالها بمكافآت. نحن لا نضمن توفر أي عرض أو منتج في أي وقت.
+        </p>
+
+        <p style="color:#fbbf24; font-weight:700; font-size:15px; margin-bottom:8px;">7. التواصل معنا</p>
+        <p style="margin-bottom:8px;">
+            لأي استفسار أو شكوى:
+        </p>
+        <p style="text-align:center; margin-bottom:16px;">
+            <a href="mailto:sfntysfynty@gmail.com" style="color:#fbbf24; font-weight:700; text-decoration:underline;">sfntysfynty@gmail.com</a>
+        </p>
+
+        <p style="color:#9ca3af; font-size:12px; text-align:center; margin-top:20px; padding-top:12px; border-top:1px solid #2a313c;">
+            آخر تحديث: 2026
+        </p>
     </div>
 </div>
 
@@ -784,16 +1559,17 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
         </button>
     </div>
     <div class="admin-menu">
-        <button class="btn4 active" data-admin="orders" onclick="switchAdmin('orders')">الطلبات</button>
-        <button class="btn4" data-admin="accounts" onclick="switchAdmin('accounts')">الحسابات</button>
-        <button class="btn4" data-admin="offers" onclick="switchAdmin('offers')">عروض كسب النقاط</button>
-        <button class="btn4" data-admin="products" onclick="switchAdmin('products')">منتجات المتجر</button>
-    </div>
-    <div id="admin-panel-orders" class="admin-panel active"></div>
-    <div id="admin-panel-accounts" class="admin-panel"></div>
-    <div id="admin-panel-offers" class="admin-panel"></div>
-    <div id="admin-panel-products" class="admin-panel"></div>
+    <button class="btn4 active" data-admin="orders" onclick="switchAdmin('orders')">الطلبات</button>
+    <button class="btn4" data-admin="accounts" onclick="switchAdmin('accounts')">الحسابات</button>
+    <button class="btn4" data-admin="offers" onclick="switchAdmin('offers')">عروض كسب النقاط</button>
+    <button class="btn4" data-admin="products" onclick="switchAdmin('products')">منتجات المتجر</button>
+    <button class="btn4" data-admin="announcement" onclick="switchAdmin('announcement')">شريط الإعلانات</button>
 </div>
+<div id="admin-panel-orders" class="admin-panel active"></div>
+<div id="admin-panel-accounts" class="admin-panel"></div>
+<div id="admin-panel-offers" class="admin-panel"></div>
+<div id="admin-panel-products" class="admin-panel"></div>
+<div id="admin-panel-announcement" class="admin-panel"></div>
 
  
 
@@ -939,7 +1715,7 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
 </div>
 <!-- PWA Install Button -->
 <button id="installBtn" style="display:none;">📲 حمّل التطبيق</button>
-<button id="supportBtn" onclick="openSupportEmail()">الدعم عبر البريد</button>
+<button id="supportBtn" onclick="openSupportEmail()" aria-label="الدعم عبر البريد" title="الدعم عبر البريد"></button>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -994,8 +1770,12 @@ let liveConfig = {
         money: [
             { id:'usdt_1',  name:'1 USDT',  cost:100, gift:'', active:true, category:'money' },
             { id:'usdt_5',  name:'5 USDT',  cost:500, gift:'', active:true, category:'money' },
-            { id:'usdt_10', name:'10 USDT', cost:999, gift:'', active:true, category:'money' }
+                        { id:'usdt_10', name:'10 USDT', cost:999, gift:'', active:true, category:'money' }
         ]
+    },
+    announcement: {
+        text: 'أحمد من مصر شحن 310 جوهرة 🏆 محمد من العراق شحن 660 شدة 🏆 يوسف من سوريا شحن 100 جوهرة',
+        enabled: true
     }
 };
 
@@ -1031,6 +1811,23 @@ function showPage(id){
         requestAdminAccess();
         return;
     }
+
+    // إجبار تسجيل الدخول عبر Google قبل التصفح
+    const publicPages = ['register', 'privacy', 'terms'];
+    if(!isLoggedIn() && !publicPages.includes(id)){
+        state.returnPage = id;
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        const regPg = document.getElementById('page-register');
+        if(regPg) regPg.classList.add('active');
+        const msg = document.getElementById('authMsg');
+        if(msg){
+            msg.style.display = 'block';
+            msg.textContent = '⚠️ يجب تسجيل الدخول عبر Google أولاً للمتابعة';
+        }
+        window.scrollTo({top:0,behavior:'smooth'});
+        return;
+    }
+
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
     const pg = document.getElementById('page-'+id);
     if(pg) pg.classList.add('active');
@@ -1454,6 +2251,7 @@ function switchAdmin(p){
     if(p==='accounts') renderAdminAccounts();
     if(p==='offers') renderAdminOffers();
     if(p==='products') renderAdminProducts();
+    if(p==='announcement') renderAdminAnnouncement();
 }
 
 // ============================================
@@ -1832,6 +2630,33 @@ function getItemHasGift(item){
     return item.gift && item.gift !== '';
 }
 
+function renderAnnouncementBar(){
+    const bar = document.getElementById('announcementBar');
+    const track = document.getElementById('announcementTrack');
+    if(!bar || !track) return;
+
+    const ann = liveConfig && liveConfig.announcement;
+    if(!ann || !ann.enabled || !ann.text || !ann.text.trim()){
+        bar.classList.remove('show');
+        track.innerHTML = '';
+        return;
+    }
+
+    const parts = ann.text.split(/[🏆|]/).map(s => s.trim()).filter(Boolean);
+    if(parts.length === 0){
+        bar.classList.remove('show');
+        track.innerHTML = '';
+        return;
+    }
+
+    const itemsHtml = [...parts, ...parts].map(p =>
+        `<span class="announcement-item">${escapeHtml(p)}</span>`
+    ).join('');
+
+    track.innerHTML = itemsHtml;
+    bar.classList.add('show');
+}
+
 function applyLiveConfig(){
     // تحديث dailyTasks من liveConfig
     if(liveConfig.offers){
@@ -2134,6 +2959,119 @@ function deleteProduct(cat, idx){
     });
 }
 
+// ============================================
+// ADMIN — شريط الإعلانات
+// ============================================
+function renderAdminAnnouncement(){
+    const c = document.getElementById('admin-panel-announcement');
+    if(!c) return;
+    c.innerHTML = '';
+
+    const ann = liveConfig.announcement || { text: '', enabled: true };
+
+    const saveMsg = document.createElement('div');
+    saveMsg.id = 'adminAnnSaveMsg';
+    saveMsg.className = 'admin-save-msg';
+    saveMsg.textContent = 'تم الحفظ';
+    c.appendChild(saveMsg);
+
+    const toggleRow = document.createElement('div');
+    toggleRow.className = 'ann-toggle-row';
+    toggleRow.innerHTML = `
+        <span>حالة الشريط: ${ann.enabled ? 'مفعّل' : 'موقوف'}</span>
+        <div class="ann-toggle ${ann.enabled ? 'on' : ''}" id="annToggle" onclick="toggleAnnouncement()"></div>
+    `;
+    c.appendChild(toggleRow);
+
+    const ta = document.createElement('textarea');
+    ta.className = 'ann-textarea';
+    ta.id = 'annTextarea';
+    ta.placeholder = 'اكتب نص الإعلان هنا...\nمثال: أحمد من مصر شحن 310 جوهرة 🏆 محمد من العراق شحن 660 شدة';
+    ta.value = ann.text || '';
+    c.appendChild(ta);
+
+    const previewLabel = document.createElement('div');
+    previewLabel.className = 'section-title';
+    previewLabel.textContent = 'معاينة';
+    previewLabel.style.marginTop = '14px';
+    c.appendChild(previewLabel);
+
+    const preview = document.createElement('div');
+    preview.className = 'ann-preview';
+    preview.id = 'annPreview';
+    c.appendChild(preview);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'admin-add-btn';
+    saveBtn.style.marginTop = '12px';
+    saveBtn.textContent = 'حفظ الإعلان';
+    saveBtn.onclick = () => saveAnnouncement();
+    c.appendChild(saveBtn);
+
+    updateAnnPreview();
+    ta.addEventListener('input', updateAnnPreview);
+}
+
+function updateAnnPreview(){
+    const preview = document.getElementById('annPreview');
+    const ta = document.getElementById('annTextarea');
+    if(!preview || !ta) return;
+
+    const text = ta.value.trim();
+    if(!text){
+        preview.innerHTML = '<div class="ann-empty-note" style="width:100%;">لا يوجد نص — الشريط لن يظهر</div>';
+        return;
+    }
+
+    const parts = text.split(/[🏆|]/).map(s => s.trim()).filter(Boolean);
+    if(parts.length === 0){
+        preview.innerHTML = '<div class="ann-empty-note" style="width:100%;">لا يوجد نص — الشريط لن يظهر</div>';
+        return;
+    }
+
+    const itemsHtml = [...parts, ...parts].map(p =>
+        `<span class="ann-preview-item">${escapeHtml(p)}</span>`
+    ).join('');
+    preview.innerHTML = `<div class="ann-preview-track">${itemsHtml}</div>`;
+}
+
+function toggleAnnouncement(){
+    const ann = liveConfig.announcement || { text: '', enabled: false };
+    ann.enabled = !ann.enabled;
+    liveConfig.announcement = ann;
+
+    const toggle = document.getElementById('annToggle');
+    const toggleRow = toggle ? toggle.parentElement : null;
+    if(toggle) toggle.classList.toggle('on', ann.enabled);
+    if(toggleRow){
+        const span = toggleRow.querySelector('span');
+        if(span) span.textContent = `حالة الشريط: ${ann.enabled ? 'مفعّل' : 'موقوف'}`;
+    }
+
+    saveLiveConfigToFirestore().then(() => {
+        renderAnnouncementBar();
+    });
+}
+
+function saveAnnouncement(){
+    const ta = document.getElementById('annTextarea');
+    if(!ta) return;
+
+    const text = ta.value.trim();
+    const ann = liveConfig.announcement || { text: '', enabled: true };
+    ann.text = text;
+    liveConfig.announcement = ann;
+
+    saveLiveConfigToFirestore().then(() => {
+        renderAnnouncementBar();
+        const msg = document.getElementById('adminAnnSaveMsg');
+        if(msg){
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 2000);
+        }
+    });
+}
+
 function init(){
     loadState();
     state.currentTab = 'pubg';
@@ -2144,10 +3082,63 @@ function init(){
     document.getElementById('redeemInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmRedeem(); });
     document.getElementById('pointsInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmPointsModal(); });
     renderProducts();
-    showPage('home');
+
+    // إذا المستخدم مسجّل دخول → الرئيسية
+    // إذا مو مسجّل → صفحة التسجيل
+    if(isLoggedIn()){
+        showPage('home');
+    } else {
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        const regPg = document.getElementById('page-register');
+        if(regPg) regPg.classList.add('active');
+        const msg = document.getElementById('authMsg');
+        if(msg){
+            msg.style.display = 'block';
+            msg.textContent = '⚠️ يجب تسجيل الدخول عبر Google أولاً للمتابعة';
+        }
+    }
+
     initFirebase();
 }
 
+// ============================================
+// LOGIN SCREEN — Auto Carousel + Countdown
+// ============================================
+(function initLoginScreenAnimations(){
+    // === Weekly Contest Countdown ===
+    function updateCountdown(){
+        const cdDays = document.getElementById('cdDays');
+        if(!cdDays) return;
+
+        // next Sunday 23:59:59 (end of week)
+        const now = new Date();
+        const endOfWeek = new Date(now);
+        endOfWeek.setDate(now.getDate() + (7 - now.getDay()) % 7);
+        if(endOfWeek <= now) endOfWeek.setDate(endOfWeek.getDate() + 7);
+        endOfWeek.setHours(23, 59, 59, 0);
+
+        const diff = endOfWeek - now;
+        if(diff <= 0){
+            cdDays.textContent = '0';
+            document.getElementById('cdHours').textContent = '0';
+            document.getElementById('cdMins').textContent = '0';
+            document.getElementById('cdSecs').textContent = '0';
+            return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+
+        cdDays.textContent = days;
+        document.getElementById('cdHours').textContent = hours;
+        document.getElementById('cdMins').textContent = mins;
+        document.getElementById('cdSecs').textContent = secs;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+})();
 init();
 // ============================================
 // PWA — Install + Service Worker
