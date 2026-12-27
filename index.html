@@ -2402,7 +2402,7 @@ d.innerHTML = `
     <div class="store-image">
         <img src="${imgFile}" alt="${escapeHtml(item.title)}" loading="lazy" onload="this.parentNode.classList.add('loaded');" onerror="this.style.display='none';this.parentNode.classList.add('loaded');">
     </div>
-    <button class="btn btn-small" onclick="newRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>${item.active ? 'استبدال' : 'غير متاح'}</button>
+ <button class="btn btn-small" onclick="newRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>${item.active ? 'استبدال' : 'غير متاح'}</button>
 `;
         c.appendChild(d);
     });
@@ -2472,6 +2472,7 @@ if(firestoreReady && db && state.uid){
     setTimeout(()=>inp.focus(),100);
 }
 async function newRedeemClick(itemId){
+    alert('newRedeemClick اشتغلت - itemId: ' + itemId);
     console.log('newRedeemClick called:', itemId);
     
     if(!isLoggedIn()){ 
