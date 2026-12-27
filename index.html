@@ -2402,7 +2402,7 @@ d.innerHTML = `
     <div class="store-image">
         <img src="${imgFile}" alt="${escapeHtml(item.title)}" loading="lazy" onload="this.parentNode.classList.add('loaded');" onerror="this.style.display='none';this.parentNode.classList.add('loaded');">
     </div>
- <button class="btn btn-small" onclick="newRedeemClick('${item.id}')" ${item.active ? '' : 'disabled'}>${item.active ? 'استبدال' : 'غير متاح'}</button>
+<button class="btn btn-small" onclick="simpleRedeem('${item.id}')" ${item.active ? '' : 'disabled'}>${item.active ? 'استبدال' : 'غير متاح'}</button>
 `;
         c.appendChild(d);
     });
@@ -2471,29 +2471,20 @@ if(firestoreReady && db && state.uid){
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
     setTimeout(()=>inp.focus(),100);
 }
-function newRedeemClick(itemId){
+async function newRedeemClick(itemId){
     if(!isLoggedIn()){ 
         requireLogin(()=>newRedeemClick(itemId), 'store'); 
         return; 
     }
     
     const f = findItemById(itemId); 
-    if(!f){ 
-        alert('المنتج غير موجود'); 
-        return; 
-    }
+    if(!f){ alert('المنتج غير موجود'); return; }
     const {item, category} = f;
     
-    if(!item.active){
-        alert('هذا العرض غير متوفر حالياً');
-        return;
-    }
+    if(!item.active){ alert('هذا العرض غير متوفر حالياً'); return; }
     
-    if(typeof state.balance !== 'number' || isNaN(state.balance)){
-        state.balance = 0;
-    }
+    if(typeof state.balance !== 'number' || isNaN(state.balance)) state.balance = 0;
     
-    // إذا الرصيد ما يكفي
     if(state.balance < item.cost){
         const missing = item.cost - state.balance;
         document.getElementById('insuffCur').textContent = state.balance;
@@ -2504,38 +2495,62 @@ function newRedeemClick(itemId){
         return;
     }
     
-    // الرصيد كافي → فتح نافذة التأكيد مباشرة
-    state.pendingRedeem = { item, category };
-    
-    const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[category] || 'uc.png';
-    document.getElementById('confirmImg').src = imgFile;
-    document.getElementById('confirmImg').alt = item.title;
-    document.getElementById('confirmTitle').textContent = item.title;
-    document.getElementById('confirmCost').textContent = 'بقيمة ' + item.cost + ' نقطة';
-    document.getElementById('confirmCurrent').textContent = state.balance + ' نقطة';
-    
-    const after = state.balance - item.cost;
-    const afterEl = document.getElementById('confirmAfter');
-    afterEl.textContent = after + ' نقطة';
-    afterEl.classList.toggle('negative', after < 0);
-    
     const isWallet = item.type === 'wallet';
-    document.getElementById('confirmIdLabel').textContent = isWallet ? 'حط عنوان المحفظة' : 'حط ID اللاعب';
-    const inp = document.getElementById('confirmIdInput');
-    inp.value = '';
-    inp.placeholder = isWallet ? 'T...' : '123456789';
-    document.getElementById('confirmIdError').classList.remove('show');
-    document.getElementById('confirmRedeemBtn').disabled = false;
-    document.getElementById('confirmRedeemBtn').textContent = 'تأكيد الاستبدال';
+    const idInput = prompt(isWallet ? 'أدخل عنوان المحفظة:' : 'أدخل ID اللاعب:');
+    if(!idInput || !idInput.trim()) return;
     
-    document.getElementById('confirmRedeemModal').classList.remove('hidden');
-    setTimeout(()=>inp.focus(),100);
+    const order = {
+        id: String(Date.now()) + Math.floor(Math.random()*1000),
+        title: item.title,
+        category: category,
+        cost: item.cost,
+        target: idInput.trim(),
+        targetType: item.type,
+        date: new Date().toLocaleString('ar-EG'),
+        status: 'pending',
+        userEmail: state.email,
+        userName: state.displayName || state.email,
+        uid: state.uid
+    };
+    
+    state.balance -= item.cost;
+    state.orders.push(order);
+    saveAll();
+    updateBalanceDisplay();
+    
+    if(firestoreReady && db && state.uid){
+        try {
+            await db.collection('users').doc(state.uid).set({
+                orders: firebase.firestore.FieldValue.arrayUnion(order),
+                coins: firebase.firestore.FieldValue.increment(-item.cost)
+            }, { merge: true });
+        } catch(e) { console.error('Firestore save error:', e); }
+    }
+    
+    alert('✅ تم إنشاء الطلب بنجاح!');
+    closeConfirmRedeem();
+    showPage('my-orders');
 }
 function closeConfirmRedeem(){
     document.getElementById('confirmRedeemModal').classList.add('hidden');
     state.pendingRedeem = null;
 }
 
+function simpleRedeem(itemId){
+    alert('simpleRedeem called: ' + itemId);
+    if(!isLoggedIn()){ alert('سجل دخول أول'); return; }
+    const f = findItemById(itemId);
+    if(!f){ alert('منتج غير موجود'); return; }
+    const {item, category} = f;
+    if(state.balance < item.cost){
+        alert('نقاطك لا تكفي - رصيدك: ' + state.balance + ' - المطلوب: ' + item.cost);
+        return;
+    }
+    const idInput = prompt('أدخل ID اللاعب:');
+    if(!idInput) return;
+    alert('تم إدخال ID: ' + idInput + ' - المنتج: ' + item.title + ' - السعر: ' + item.cost);
+    // نحفظ الطلب هنا...
+}
 async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
     if(!pr){ console.error('No pending redeem'); return; }
