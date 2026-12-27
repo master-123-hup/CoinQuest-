@@ -2451,6 +2451,7 @@ alert('بعد جلب الرصيد - balance: ' + state.balance + ' - cost: ' + i
 alert('تخطينا شرط الرصيد - balance: ' + state.balance + ' - cost: ' + item.cost + ' - type: ' + typeof state.balance);
     // النقاط كافية → نافذة التأكيد
     state.pendingRedeem = { item, category };
+    alert('قبل فتح النافذة - pendingRedeem: ' + JSON.stringify(state.pendingRedeem));
     const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[category] || '';
     document.getElementById('confirmImg').src = imgFile;
     document.getElementById('confirmImg').alt = item.title;
@@ -2472,6 +2473,7 @@ alert('تخطينا شرط الرصيد - balance: ' + state.balance + ' - cost:
     document.getElementById('confirmRedeemBtn').textContent = 'تأكيد الاستبدال';
 
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
+    alert('بعد فتح النافذة - hidden removed');
     setTimeout(()=>inp.focus(),100);
 }
 
