@@ -2611,15 +2611,12 @@ function simpleRedeem(itemId) {
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
 }
 async function executeSimpleRedeem() {
-    // 1) تأكد أن هناك منتجاً محدداً
     if (!pendingSimpleItem) return;
     const item = pendingSimpleItem;
     
-    // 2) اقرأ الـ ID من الحقل
     const idValue = document.getElementById('confirmIdInput').value.trim();
     const errorEl = document.getElementById('confirmIdError');
     
-    // 3) تحقق أن الحقل ليس فارغاً
     if (!idValue) {
         errorEl.textContent = 'الرجاء إدخال ID اللاعب أو عنوان المحفظة';
         errorEl.classList.add('show');
@@ -2627,7 +2624,6 @@ async function executeSimpleRedeem() {
     }
     errorEl.classList.remove('show');
     
-    // 4) أنشئ كائن الطلب
     const order = {
         id: 'ORD-' + Date.now(),
         itemId: item.id,
@@ -2640,32 +2636,33 @@ async function executeSimpleRedeem() {
         email: state.email
     };
     
-    // 5) اخصم النقاط محلياً واحفظ الطلب
+    // 1) حفظ محلي فوري (لا ينتظر Firestore)
     state.balance -= item.cost;
     state.orders.push(order);
     saveAll();
     updateBalanceDisplay();
     
-    // 6) احفظ في Firestore
-    if (firestoreReady && db && state.uid) {
-        try {
-            await db.collection('users').doc(state.uid).set({
-                orders: firebase.firestore.FieldValue.arrayUnion(order),
-                coins: firebase.firestore.FieldValue.increment(-item.cost)
-            }, { merge: true });
-            console.log('✅ Order saved to Firestore');
-        } catch (e) {
-            console.error('❌ Firestore save error:', e);
-            addNotification('تم حفظ الطلب محلياً، لكن فشل الحفظ في السحابة', 'info');
-        }
-    }
-    
-    // 7) أغلق النافذة الأنيقة
+    // 2) أغلق النافذة فوراً وأظهر النجاح
     document.getElementById('confirmRedeemModal').classList.add('hidden');
     pendingSimpleItem = null;
-    
-    // 8) أظهر نافذة النجاح
     document.getElementById('orderSuccessModal').classList.remove('hidden');
+    
+    // 3) احفظ في Firestore في الخلفية (بدون await)
+    if (firestoreReady && db && state.uid) {
+        try {
+            db.collection('users').doc(state.uid).set({
+                orders: firebase.firestore.FieldValue.arrayUnion(order),
+                coins: firebase.firestore.FieldValue.increment(-item.cost)
+            }, { merge: true })
+            .then(() => console.log('✅ Order saved to Firestore'))
+            .catch(e => {
+                console.error('❌ Firestore save error:', e);
+                addNotification('تم حفظ الطلب محلياً، لكن فشل الحفظ في السحابة', 'info');
+            });
+        } catch (e) {
+            console.error('❌ Firestore call error:', e);
+        }
+    }
 }
 async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
