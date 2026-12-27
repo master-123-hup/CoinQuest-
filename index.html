@@ -2471,10 +2471,7 @@ if(firestoreReady && db && state.uid){
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
     setTimeout(()=>inp.focus(),100);
 }
-async function newRedeemClick(itemId){
-    alert('newRedeemClick اشتغلت - itemId: ' + itemId);
-    console.log('newRedeemClick called:', itemId);
-    
+function newRedeemClick(itemId){
     if(!isLoggedIn()){ 
         requireLogin(()=>newRedeemClick(itemId), 'store'); 
         return; 
@@ -2492,20 +2489,8 @@ async function newRedeemClick(itemId){
         return;
     }
     
-    // تحديث الرصيد من Firestore (بدون تعطيل)
-    if(firestoreReady && db && state.uid){
-        try {
-            const doc = await db.collection('users').doc(state.uid).get();
-            if(doc.exists){
-                const data = doc.data();
-                if(typeof data.coins === 'number' && !isNaN(data.coins)){
-                    state.balance = data.coins;
-                    updateBalanceDisplay();
-                }
-            }
-        } catch(e) {
-            console.warn('Balance refresh error:', e);
-        }
+    if(typeof state.balance !== 'number' || isNaN(state.balance)){
+        state.balance = 0;
     }
     
     // إذا الرصيد ما يكفي
@@ -2519,7 +2504,7 @@ async function newRedeemClick(itemId){
         return;
     }
     
-    // الرصيد كافي → فتح نافذة التأكيد
+    // الرصيد كافي → فتح نافذة التأكيد مباشرة
     state.pendingRedeem = { item, category };
     
     const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[category] || 'uc.png';
@@ -2528,6 +2513,7 @@ async function newRedeemClick(itemId){
     document.getElementById('confirmTitle').textContent = item.title;
     document.getElementById('confirmCost').textContent = 'بقيمة ' + item.cost + ' نقطة';
     document.getElementById('confirmCurrent').textContent = state.balance + ' نقطة';
+    
     const after = state.balance - item.cost;
     const afterEl = document.getElementById('confirmAfter');
     afterEl.textContent = after + ' نقطة';
@@ -2544,7 +2530,6 @@ async function newRedeemClick(itemId){
     
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
     setTimeout(()=>inp.focus(),100);
-    alert('نهاية newRedeemClick - balance: ' + state.balance + ' - cost: ' + item.cost);
 }
 function closeConfirmRedeem(){
     document.getElementById('confirmRedeemModal').classList.add('hidden');
