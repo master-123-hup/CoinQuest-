@@ -2535,7 +2535,6 @@ async function newRedeemClick(itemId){
 function closeConfirmRedeem(){
     document.getElementById('confirmRedeemModal').classList.add('hidden');
     state.pendingRedeem = null;
-    pendingSimpleItem = null;   
 }
 function getProductById(itemId) {
     // ابحث في كل أقسام المنتجات (pubg, freefire, money)
@@ -2564,18 +2563,10 @@ function getProductById(itemId) {
     }
     return null;
 }
-function simpleRedeem(itemId) {
-    // 1) إذا ما مسجل دخول، اطلب تسجيل
+async function simpleRedeem(itemId) {
     if (!isLoggedIn()) { requireLogin(() => simpleRedeem(itemId), 'store'); return; }
-    
-    // 2) جيب المنتج
     const item = getProductById(itemId);
-    if (!item || !item.active) { 
-        addNotification('المنتج غير متوفر حالياً', 'rejected'); 
-        return; 
-    }
-    
-    // 3) إذا الرصيد ناقص، افتح نافذة "نقاطك لا تكفي"
+    if (!item || !item.active) { addNotification('المنتج غير متوفر حالياً', 'rejected'); return; }
     if (state.balance < item.cost) {
         document.getElementById('insuffCur').textContent = state.balance;
         document.getElementById('insuffNeed').textContent = item.cost;
@@ -2583,86 +2574,37 @@ function simpleRedeem(itemId) {
         document.getElementById('insufficientModal').classList.remove('hidden');
         return;
     }
-    
-    // 4) احفظ المنتج في المتغير العام
-    pendingSimpleItem = item;
-    
-    // 5) عبّي بيانات النافذة الأنيقة
-    document.getElementById('confirmImg').src = item.image || 'logo-192.png';
-    document.getElementById('confirmTitle').textContent = item.title;
-    document.getElementById('confirmCost').textContent = item.cost + ' نقطة';
-    document.getElementById('confirmCurrent').textContent = state.balance;
-    document.getElementById('confirmAfter').textContent = state.balance - item.cost;
-    document.getElementById('confirmIdInput').value = '';
-    document.getElementById('confirmIdError').classList.remove('show');
-    
-    // 6) حدد نوع الحقل (ID لاعب أم محفظة USDT)
-    const label = document.getElementById('confirmIdLabel');
-    const input = document.getElementById('confirmIdInput');
-    if (item.category === 'money' || item.id.startsWith('usdt')) {
-        label.textContent = 'عنوان محفظة USDT';
-        input.placeholder = 'أدخل عنوان المحفظة';
-    } else {
-        label.textContent = 'ID اللاعب';
-        input.placeholder = 'أدخل ID اللاعب الرقمي';
-    }
-    
-    // 7) أظهر النافذة
-    document.getElementById('confirmRedeemModal').classList.remove('hidden');
-}
-async function executeSimpleRedeem() {
-    if (!pendingSimpleItem) return;
-    const item = pendingSimpleItem;
-    
-    const idValue = document.getElementById('confirmIdInput').value.trim();
-    const errorEl = document.getElementById('confirmIdError');
-    
-    if (!idValue) {
-        errorEl.textContent = 'الرجاء إدخال ID اللاعب أو عنوان المحفظة';
-        errorEl.classList.add('show');
-        return;
-    }
-    errorEl.classList.remove('show');
-    
+
+    const isWallet = (item.category === 'money' || item.id.startsWith('usdt'));
+    const label = isWallet ? 'عنوان محفظة USDT' : 'ID اللاعب';
+    const idValue = prompt(`أدخل ${label}:`);
+    if (!idValue || !idValue.trim()) return;
+
     const order = {
         id: 'ORD-' + Date.now(),
         itemId: item.id,
         title: item.title,
         cost: item.cost,
-        playerId: idValue,
+        playerId: idValue.trim(),
         status: 'pending',
         date: new Date().toISOString(),
         uid: state.uid,
         email: state.email
     };
-    
-    // 1) حفظ محلي فوري (لا ينتظر Firestore)
+
     state.balance -= item.cost;
     state.orders.push(order);
     saveAll();
     updateBalanceDisplay();
-    
-    // 2) أغلق النافذة فوراً وأظهر النجاح
-    document.getElementById('confirmRedeemModal').classList.add('hidden');
-    pendingSimpleItem = null;
-    document.getElementById('orderSuccessModal').classList.remove('hidden');
-    
-    // 3) احفظ في Firestore في الخلفية (بدون await)
+
     if (firestoreReady && db && state.uid) {
-        try {
-            db.collection('users').doc(state.uid).set({
-                orders: firebase.firestore.FieldValue.arrayUnion(order),
-                coins: firebase.firestore.FieldValue.increment(-item.cost)
-            }, { merge: true })
-            .then(() => console.log('✅ Order saved to Firestore'))
-            .catch(e => {
-                console.error('❌ Firestore save error:', e);
-                addNotification('تم حفظ الطلب محلياً، لكن فشل الحفظ في السحابة', 'info');
-            });
-        } catch (e) {
-            console.error('❌ Firestore call error:', e);
-        }
+        db.collection('users').doc(state.uid).set({
+            orders: firebase.firestore.FieldValue.arrayUnion(order),
+            coins: firebase.firestore.FieldValue.increment(-item.cost)
+        }, { merge: true }).catch(e => console.error('Firestore save error:', e));
     }
+
+    document.getElementById('orderSuccessModal').classList.remove('hidden');
 }
 async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
