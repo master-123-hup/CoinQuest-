@@ -2536,20 +2536,68 @@ function closeConfirmRedeem(){
     state.pendingRedeem = null;
 }
 
-function simpleRedeem(itemId){
-    alert('simpleRedeem called: ' + itemId);
-    if(!isLoggedIn()){ alert('سجل دخول أول'); return; }
+async function simpleRedeem(itemId){
+    if(!isLoggedIn()){ requireLogin(()=>simpleRedeem(itemId), 'store'); return; }
     const f = findItemById(itemId);
     if(!f){ alert('منتج غير موجود'); return; }
     const {item, category} = f;
+    
+    if(!item.active){ alert('هذا العرض غير متوفر حالياً'); return; }
+    
+    if(typeof state.balance !== 'number' || isNaN(state.balance)) state.balance = 0;
+    
     if(state.balance < item.cost){
-        alert('نقاطك لا تكفي - رصيدك: ' + state.balance + ' - المطلوب: ' + item.cost);
+        const missing = item.cost - state.balance;
+        document.getElementById('insuffCur').textContent = state.balance;
+        document.getElementById('insuffNeed').textContent = item.cost;
+        const missEl = document.getElementById('insuffMissing');
+        if(missEl) missEl.textContent = missing;
+        document.getElementById('insufficientModal').classList.remove('hidden');
         return;
     }
-    const idInput = prompt('أدخل ID اللاعب:');
-    if(!idInput) return;
-    alert('تم إدخال ID: ' + idInput + ' - المنتج: ' + item.title + ' - السعر: ' + item.cost);
-    // نحفظ الطلب هنا...
+    
+    const isWallet = item.type === 'wallet';
+    const idInput = prompt(isWallet ? 'أدخل عنوان المحفظة:' : 'أدخل ID اللاعب:');
+    if(!idInput || !idInput.trim()) return;
+    
+    // إنشاء الطلب
+    const order = {
+        id: String(Date.now()) + Math.floor(Math.random()*1000),
+        title: item.title,
+        category: category,
+        cost: item.cost,
+        target: idInput.trim(),
+        targetType: item.type,
+        date: new Date().toLocaleString('ar-EG'),
+        status: 'pending',
+        userEmail: state.email,
+        userName: state.displayName || state.email,
+        uid: state.uid
+    };
+    
+    // خصم الرصيد وإضافة الطلب محلياً
+    state.balance -= item.cost;
+    state.orders.push(order);
+    saveAll();
+    updateBalanceDisplay();
+    
+    // حفظ في Firestore (داخل وثيقة المستخدم)
+    if(firestoreReady && db && state.uid){
+        try {
+            await db.collection('users').doc(state.uid).set({
+                orders: firebase.firestore.FieldValue.arrayUnion(order),
+                coins: firebase.firestore.FieldValue.increment(-item.cost)
+            }, { merge: true });
+            console.log('✅ Order saved to Firestore');
+        } catch(e) {
+            console.error('❌ Firestore save error:', e);
+        }
+    }
+    
+    // إشعار ونجاح
+    addNotification(`تم إنشاء طلب: ${item.title}`, 'info');
+    alert('✅ تم إنشاء طلبك بنجاح! رصيدك المتبقي: ' + state.balance);
+    showPage('my-orders');
 }
 async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
