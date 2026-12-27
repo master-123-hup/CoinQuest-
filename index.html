@@ -2432,7 +2432,7 @@ if(firestoreReady && db && state.uid){
         console.warn('Balance refresh error:', e);
     }
 }
-
+alert('بعد جلب الرصيد - balance: ' + state.balance + ' - cost: ' + item.cost);
     if(!item.active){
         alert('⛔ هذا العرض غير متوفر حالياً');
         return;
