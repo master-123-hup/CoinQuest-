@@ -2486,6 +2486,10 @@ async function newRedeemClick(itemId){
         return; 
     }
     const {item, category} = f;
+
+alert('بعد findItemById - cost: ' + item.cost + ' - balance: ' + state.balance);
+
+if(!item.active){
     
     if(!item.active){
         alert('هذا العرض غير متوفر حالياً');
