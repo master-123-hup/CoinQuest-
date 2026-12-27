@@ -2409,6 +2409,7 @@ d.innerHTML = `
 }
 function findItemById(id){ for(const cat of ['pubg','freefire','money']){ const it=state.storeCatalog[cat].find(x=>x.id===id); if(it)return {item:it,category:cat}; } return null; }
 async function handleRedeemClick(itemId){
+alert('تم الضغط على استبدال - itemId: ' + itemId);
     if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId), 'store'); return; }
     const f = findItemById(itemId); if(!f){ console.error('Item not found:', itemId); return; }
     const {item, category} = f;
