@@ -3432,46 +3432,53 @@ function initFirebase(){
         firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
         firebaseReady = true;
-        auth.onAuthStateChanged(u => {
-        resetAdminState();
-            if (u) {
-                const accs = loadAccounts();
-                const acc = accs.find(a => a.uid === u.uid);
-                if (acc && acc.blocked) { auth.signOut(); alert('⛔ محظور'); return; }
-                state.email = u.email;
-                state.uid = u.uid;
-                state.displayName = u.displayName || u.email.split('@')[0];
-                state.blocked = acc ? !!acc.blocked : false;
-                saveAll();
-        if(firestoreReady && db){
-    ensureUserDoc(u.uid, u.email, state.displayName).then(data => {
-        state.balance = data.coins;
-        // دمج الطلبات من Firestore مع المحلية (بدون تكرار)
-        const localOrders = state.orders || [];
-        const merged = [...(data.orders || [])];
-        localOrders.forEach(o => {
-            if(!merged.find(x => x.id === o.id)) merged.push(o);
-        });
-        state.orders = merged;
-        saveAll();
-        updateBalanceDisplay();
-        renderOrders();
-        console.log('✅ Coins & orders loaded from Firestore:', data);
-    });
-}     
-            } else {
-                state.email = null; state.uid = null; state.displayName = null;
-                state.orders = []; state.notifications = []; state.balance = 0;
-            }
-            updateBalanceDisplay();
-            renderNotifications();
-            const rp = document.getElementById('page-register');
-            if (rp && rp.classList.contains('active')) renderRegister();
-            const sp = document.getElementById('page-store');
-            if (sp && sp.classList.contains('active')) renderProducts();
-        });
-        // Firestore
         initFirestore();
+    auth.onAuthStateChanged(async (u) => {
+    resetAdminState();
+    if (u) {
+        const accs = loadAccounts();
+        const acc = accs.find(a => a.uid === u.uid);
+        if (acc && acc.blocked) { auth.signOut(); return; }
+
+        state.email = u.email;
+        state.uid = u.uid;
+        state.displayName = u.displayName || (u.email ? u.email.split('@')[0] : 'مستخدم');
+        state.blocked = acc ? !!acc.blocked : false;
+        saveAll();
+
+        if (firestoreReady && db) {
+            try {
+                // 1) أنشئ/اجلب وثيقة المستخدم
+                const userData = await ensureUserDoc(u.uid, u.email, state.displayName);
+
+                // 2) حدّث الرصيد والطلبات من Firestore
+                state.balance = userData.coins || 0;
+                const fsOrders = userData.orders || [];
+
+                // 3) دمج الطلبات (Firestore + المحلية بدون تكرار)
+                const localIds = new Set(state.orders.map(o => o.id));
+                fsOrders.forEach(o => {
+                    if (!localIds.has(o.id)) state.orders.push(o);
+                });
+
+                saveAll();
+                updateBalanceDisplay();
+                renderNotifications();
+                console.log('✅ User synced:', u.email, '| coins:', state.balance, '| orders:', state.orders.length);
+            } catch (e) {
+                console.error('❌ Sync error:', e);
+            }
+        }
+    } else {
+        // تسجيل خروج
+        state.email = null;
+        state.uid = null;
+        state.balance = 0;
+        state.orders = [];
+        updateBalanceDisplay();
+    }
+});    
+        // Firestore
         loadLiveConfigFromFirestore().then(()=>{
             applyLiveConfig();
             subscribeLiveConfig();
