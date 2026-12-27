@@ -2408,10 +2408,24 @@ d.innerHTML = `
     });
 }
 function findItemById(id){ for(const cat of ['pubg','freefire','money']){ const it=state.storeCatalog[cat].find(x=>x.id===id); if(it)return {item:it,category:cat}; } return null; }
-function handleRedeemClick(itemId){
-    if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId),'store'); return; }
-    const f=findItemById(itemId); if(!f){ console.error('Item not found:', itemId); return; }
-    const {item,category}=f;
+async function handleRedeemClick(itemId){
+    if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId), 'store'); return; }
+    const f = findItemById(itemId); if(!f){ console.error('Item not found:', itemId); return; }
+    const {item, category} = f;
+
+    // تحديث الرصيد من Firestore فوراً قبل الفحص (عشان ما يتأخر)
+    if(firestoreReady && db && state.uid){
+        try {
+            const doc = await db.collection('users').doc(state.uid).get();
+            if(doc.exists){
+                const data = doc.data();
+                if(typeof data.coins === 'number'){
+                    state.balance = data.coins;
+                    updateBalanceDisplay();
+                }
+            }
+        } catch(e) { console.warn('Balance refresh error:', e); }
+    }
 
     if(!item.active){
         alert('⛔ هذا العرض غير متوفر حالياً');
@@ -2647,7 +2661,8 @@ async function signInWithGoogle(){
         let coins = 0;
         if(firestoreReady && db){
             const isNewUser = !localStorage.getItem('coinquest_gift_' + u.uid);
-            coins = await ensureUserDoc(u.uid, u.email, state.displayName);
+            const data = await ensureUserDoc(u.uid, u.email, state.displayName);
+coins = data.coins;
             
             if(isNewUser && coins === 0){
                 try {
@@ -3296,12 +3311,12 @@ function initFirebase(){
                 state.displayName = u.displayName || u.email.split('@')[0];
                 state.blocked = acc ? !!acc.blocked : false;
                 saveAll();
-             if(firestoreReady && db){
+        if(firestoreReady && db){
     ensureUserDoc(u.uid, u.email, state.displayName).then(data => {
         state.balance = data.coins;
         // دمج الطلبات من Firestore مع المحلية (بدون تكرار)
         const localOrders = state.orders || [];
-        const merged = [...data.orders];
+        const merged = [...(data.orders || [])];
         localOrders.forEach(o => {
             if(!merged.find(x => x.id === o.id)) merged.push(o);
         });
@@ -3311,7 +3326,7 @@ function initFirebase(){
         renderOrders();
         console.log('✅ Coins & orders loaded from Firestore:', data);
     });
-}   
+}     
             } else {
                 state.email = null; state.uid = null; state.displayName = null;
                 state.orders = []; state.notifications = []; state.balance = 0;

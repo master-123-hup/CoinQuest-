@@ -1,5 +1,5 @@
 // Service Worker — CoinQuest PWA
-const CACHE_NAME = 'coinquest-v1';
+const CACHE_NAME = 'coinquest-v2';
 const ASSETS = [
   './',
   './index.html',
