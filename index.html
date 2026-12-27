@@ -2412,20 +2412,25 @@ async function handleRedeemClick(itemId){
     if(!isLoggedIn()){ requireLogin(()=>handleRedeemClick(itemId), 'store'); return; }
     const f = findItemById(itemId); if(!f){ console.error('Item not found:', itemId); return; }
     const {item, category} = f;
-
+     if(typeof state.balance !== 'number' || isNaN(state.balance)){
+    state.balance = 0;
+}
     // تحديث الرصيد من Firestore فوراً قبل الفحص (عشان ما يتأخر)
-    if(firestoreReady && db && state.uid){
-        try {
-            const doc = await db.collection('users').doc(state.uid).get();
-            if(doc.exists){
-                const data = doc.data();
-                if(typeof data.coins === 'number'){
-                    state.balance = data.coins;
-                    updateBalanceDisplay();
-                }
+    // تحديث الرصيد من Firestore (بدون تعطيل الدالة إذا فشل)
+if(firestoreReady && db && state.uid){
+    try {
+        const doc = await db.collection('users').doc(state.uid).get();
+        if(doc.exists){
+            const data = doc.data();
+            if(typeof data.coins === 'number' && !isNaN(data.coins)){
+                state.balance = data.coins;
+                updateBalanceDisplay();
             }
-        } catch(e) { console.warn('Balance refresh error:', e); }
+        }
+    } catch(e) {
+        console.warn('Balance refresh error:', e);
     }
+}
 
     if(!item.active){
         alert('⛔ هذا العرض غير متوفر حالياً');
