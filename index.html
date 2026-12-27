@@ -2581,22 +2581,17 @@ async function simpleRedeem(itemId){
     saveAll();
     updateBalanceDisplay();
     
-    // حفظ في Firestore (داخل وثيقة المستخدم)
+    // حفظ في Firestore
     if(firestoreReady && db && state.uid){
         try {
             await db.collection('users').doc(state.uid).set({
                 orders: firebase.firestore.FieldValue.arrayUnion(order),
                 coins: firebase.firestore.FieldValue.increment(-item.cost)
             }, { merge: true });
-            console.log('✅ Order saved to Firestore');
-        } catch(e) {
-            console.error('❌ Firestore save error:', e);
-        }
+        } catch(e) { console.error('Firestore save error:', e); }
     }
     
-    // إشعار ونجاح
-    addNotification(`تم إنشاء طلب: ${item.title}`, 'info');
-    alert('✅ تم إنشاء طلبك بنجاح! رصيدك المتبقي: ' + state.balance);
+    alert('✅ تم إنشاء الطلب بنجاح! رصيدك المتبقي: ' + state.balance);
     showPage('my-orders');
 }
 async function doConfirmRedeem(){
