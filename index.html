@@ -1996,7 +1996,7 @@ h2 { font-size:20px; margin-bottom:18px; color:#fbbf24; font-weight:700; display
         </div>
         <div class="flex-row">
             <button class="btn-outline btn-small" onclick="closeConfirmRedeem()">إلغاء</button>
-            <button class="btn-small" id="confirmRedeemBtn" onclick="doConfirmRedeem()">تأكيد الاستبدال</button>
+            <button class="btn-small" id="confirmRedeemBtn" onclick="executeSimpleRedeem()">تأكيد الاستبدال</button>
         </div>
     </div>
 </div>
@@ -2126,6 +2126,7 @@ const STORE_CATALOG = {
 };
 
 let state = { balance:0, email:null, uid:null, displayName:null, blocked:false, orders:[], notifications:[], dailyTasks:[{id:1,name:'تابعنا على TikTok',points:50,link:'https://www.tiktok.com/',completed:false,active:true,stopNote:''},{id:2,name:'شاهد فيديو',points:20,link:'',completed:false,active:true,stopNote:''}], offerCompanies:[{name:'Monlix',link:'',ready:false,active:true,stopNote:''},{name:'AdswedMedia',link:'',ready:false,active:true,stopNote:''}], pendingRedeem:null, pendingPointsAction:null, returnPage:null, returnAction:null, storeCatalog:null, currentTab:'pubg' };
+let pendingSimpleItem = null;
 let firebaseReady=false, auth=null, db=null, firestoreReady=false;
 let adminOrdersFilter = { cat: 'freefire', status: 'pending', search: '' };
 let liveConfig = {
@@ -2534,65 +2535,137 @@ async function newRedeemClick(itemId){
 function closeConfirmRedeem(){
     document.getElementById('confirmRedeemModal').classList.add('hidden');
     state.pendingRedeem = null;
+    pendingSimpleItem = null;   
 }
-
-async function simpleRedeem(itemId){
-    if(!isLoggedIn()){ requireLogin(()=>simpleRedeem(itemId), 'store'); return; }
-    const f = findItemById(itemId);
-    if(!f){ alert('منتج غير موجود'); return; }
-    const {item, category} = f;
+function getProductById(itemId) {
+    // ابحث في كل أقسام المنتجات (pubg, freefire, money)
+    const products = liveConfig.products || {};
+    for (const category in products) {
+        const list = products[category];
+        if (Array.isArray(list)) {
+            const found = list.find(p => p.id === itemId);
+            if (found) {
+                // أضف category للمنتج (مهم لمعرفة نوع الحقل: لاعب أم محفظة)
+                return { ...found, category: category };
+            }
+        }
+    }
+    // إذا لم يوجد، ابحث في STORE_CATALOG القديم كاحتياط
+    if (typeof STORE_CATALOG !== 'undefined') {
+        for (const category in STORE_CATALOG) {
+            const list = STORE_CATALOG[category];
+            if (Array.isArray(list)) {
+                const found = list.find(p => p.id === itemId);
+                if (found) {
+                    return { ...found, category: category };
+                }
+            }
+        }
+    }
+    return null;
+}
+function simpleRedeem(itemId) {
+    // 1) إذا ما مسجل دخول، اطلب تسجيل
+    if (!isLoggedIn()) { requireLogin(() => simpleRedeem(itemId), 'store'); return; }
     
-    if(!item.active){ alert('هذا العرض غير متوفر حالياً'); return; }
+    // 2) جيب المنتج
+    const item = getProductById(itemId);
+    if (!item || !item.active) { 
+        addNotification('المنتج غير متوفر حالياً', 'rejected'); 
+        return; 
+    }
     
-    if(typeof state.balance !== 'number' || isNaN(state.balance)) state.balance = 0;
-    
-    if(state.balance < item.cost){
-        const missing = item.cost - state.balance;
+    // 3) إذا الرصيد ناقص، افتح نافذة "نقاطك لا تكفي"
+    if (state.balance < item.cost) {
         document.getElementById('insuffCur').textContent = state.balance;
         document.getElementById('insuffNeed').textContent = item.cost;
-        const missEl = document.getElementById('insuffMissing');
-        if(missEl) missEl.textContent = missing;
+        document.getElementById('insuffMissing').textContent = item.cost - state.balance;
         document.getElementById('insufficientModal').classList.remove('hidden');
         return;
     }
     
-    const isWallet = item.type === 'wallet';
-    const idInput = prompt(isWallet ? 'أدخل عنوان المحفظة:' : 'أدخل ID اللاعب:');
-    if(!idInput || !idInput.trim()) return;
+    // 4) احفظ المنتج في المتغير العام
+    pendingSimpleItem = item;
     
-    // إنشاء الطلب
+    // 5) عبّي بيانات النافذة الأنيقة
+    document.getElementById('confirmImg').src = item.image || 'logo-192.png';
+    document.getElementById('confirmTitle').textContent = item.title;
+    document.getElementById('confirmCost').textContent = item.cost + ' نقطة';
+    document.getElementById('confirmCurrent').textContent = state.balance;
+    document.getElementById('confirmAfter').textContent = state.balance - item.cost;
+    document.getElementById('confirmIdInput').value = '';
+    document.getElementById('confirmIdError').classList.remove('show');
+    
+    // 6) حدد نوع الحقل (ID لاعب أم محفظة USDT)
+    const label = document.getElementById('confirmIdLabel');
+    const input = document.getElementById('confirmIdInput');
+    if (item.category === 'money' || item.id.startsWith('usdt')) {
+        label.textContent = 'عنوان محفظة USDT';
+        input.placeholder = 'أدخل عنوان المحفظة';
+    } else {
+        label.textContent = 'ID اللاعب';
+        input.placeholder = 'أدخل ID اللاعب الرقمي';
+    }
+    
+    // 7) أظهر النافذة
+    document.getElementById('confirmRedeemModal').classList.remove('hidden');
+}
+async function executeSimpleRedeem() {
+    // 1) تأكد أن هناك منتجاً محدداً
+    if (!pendingSimpleItem) return;
+    const item = pendingSimpleItem;
+    
+    // 2) اقرأ الـ ID من الحقل
+    const idValue = document.getElementById('confirmIdInput').value.trim();
+    const errorEl = document.getElementById('confirmIdError');
+    
+    // 3) تحقق أن الحقل ليس فارغاً
+    if (!idValue) {
+        errorEl.textContent = 'الرجاء إدخال ID اللاعب أو عنوان المحفظة';
+        errorEl.classList.add('show');
+        return;
+    }
+    errorEl.classList.remove('show');
+    
+    // 4) أنشئ كائن الطلب
     const order = {
-        id: String(Date.now()) + Math.floor(Math.random()*1000),
+        id: 'ORD-' + Date.now(),
+        itemId: item.id,
         title: item.title,
-        category: category,
         cost: item.cost,
-        target: idInput.trim(),
-        targetType: item.type,
-        date: new Date().toLocaleString('ar-EG'),
+        playerId: idValue,
         status: 'pending',
-        userEmail: state.email,
-        userName: state.displayName || state.email,
-        uid: state.uid
+        date: new Date().toISOString(),
+        uid: state.uid,
+        email: state.email
     };
     
-    // خصم الرصيد وإضافة الطلب محلياً
+    // 5) اخصم النقاط محلياً واحفظ الطلب
     state.balance -= item.cost;
     state.orders.push(order);
     saveAll();
     updateBalanceDisplay();
     
-    // حفظ في Firestore
-    if(firestoreReady && db && state.uid){
+    // 6) احفظ في Firestore
+    if (firestoreReady && db && state.uid) {
         try {
             await db.collection('users').doc(state.uid).set({
                 orders: firebase.firestore.FieldValue.arrayUnion(order),
                 coins: firebase.firestore.FieldValue.increment(-item.cost)
             }, { merge: true });
-        } catch(e) { console.error('Firestore save error:', e); }
+            console.log('✅ Order saved to Firestore');
+        } catch (e) {
+            console.error('❌ Firestore save error:', e);
+            addNotification('تم حفظ الطلب محلياً، لكن فشل الحفظ في السحابة', 'info');
+        }
     }
     
-    alert('✅ تم إنشاء الطلب بنجاح! رصيدك المتبقي: ' + state.balance);
-    showPage('my-orders');
+    // 7) أغلق النافذة الأنيقة
+    document.getElementById('confirmRedeemModal').classList.add('hidden');
+    pendingSimpleItem = null;
+    
+    // 8) أظهر نافذة النجاح
+    document.getElementById('orderSuccessModal').classList.remove('hidden');
 }
 async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
