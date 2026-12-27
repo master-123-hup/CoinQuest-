@@ -2448,7 +2448,7 @@ alert('بعد جلب الرصيد - balance: ' + state.balance + ' - cost: ' + i
         document.getElementById('insufficientModal').classList.remove('hidden');
         return;
     }
-
+alert('تخطينا شرط الرصيد - balance: ' + state.balance + ' - cost: ' + item.cost + ' - type: ' + typeof state.balance);
     // النقاط كافية → نافذة التأكيد
     state.pendingRedeem = { item, category };
     const imgFile = { pubg:'uc.png', freefire:'diamond.png', money:'money.png' }[category] || '';
