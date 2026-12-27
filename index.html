@@ -2486,10 +2486,6 @@ async function newRedeemClick(itemId){
         return; 
     }
     const {item, category} = f;
-
-alert('بعد findItemById - cost: ' + item.cost + ' - balance: ' + state.balance);
-
-if(!item.active){
     
     if(!item.active){
         alert('هذا العرض غير متوفر حالياً');
@@ -2548,6 +2544,7 @@ if(!item.active){
     
     document.getElementById('confirmRedeemModal').classList.remove('hidden');
     setTimeout(()=>inp.focus(),100);
+    alert('نهاية newRedeemClick - balance: ' + state.balance + ' - cost: ' + item.cost);
 }
 function closeConfirmRedeem(){
     document.getElementById('confirmRedeemModal').classList.add('hidden');
