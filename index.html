@@ -2200,6 +2200,31 @@ function saveAll() {
 }
 function loadAccounts(){ try{return JSON.parse(localStorage.getItem('coinquest_accounts')||'[]');}catch(e){return [];} }
 function loadAllOrders(){ try{return JSON.parse(localStorage.getItem('coinquest_all_orders')||'[]');}catch(e){return [];} }
+async function loadAllOrdersFromFirestore(){
+    if(!firestoreReady || !db) return loadAllOrders();
+    try {
+        const usersSnap = await db.collection('users').get();
+        const list = [];
+        usersSnap.forEach(userDoc => {
+            const data = userDoc.data();
+            if(Array.isArray(data.orders)){
+                data.orders.forEach(o => {
+                    if(!o.uid) o.uid = userDoc.id;
+                    list.push(o);
+                });
+            }
+        });
+        const local = loadAllOrders();
+        local.forEach(o => {
+            if(!list.find(x => x.id === o.id)) list.push(o);
+        });
+        localStorage.setItem('coinquest_all_orders', JSON.stringify(list));
+        return list;
+    } catch(e) {
+        console.error('❌ loadAllOrdersFromFirestore error:', e);
+        return loadAllOrders();
+    }
+}
 function loadState() {
     const saved = localStorage.getItem('coinquest_user');
     if (saved) {
@@ -2435,7 +2460,7 @@ function closeConfirmRedeem(){
     state.pendingRedeem = null;
 }
 
-function doConfirmRedeem(){
+async function doConfirmRedeem(){
     const pr = state.pendingRedeem;
     if(!pr){ console.error('No pending redeem'); return; }
 
@@ -2481,7 +2506,19 @@ function doConfirmRedeem(){
         uid: state.uid
     };
     state.orders.push(order);
-    saveAll();
+saveAll();
+
+// حفظ الطلب في Firestore (داخل وثيقة المستخدم)
+if (firestoreReady && db && state.uid) {
+    try {
+        await db.collection('users').doc(state.uid).set({
+            orders: firebase.firestore.FieldValue.arrayUnion(order)
+        }, { merge: true });
+        console.log('✅ Order saved to Firestore');
+    } catch(e) {
+        console.error('❌ Firestore order save error:', e);
+    }
+}
     updateBalanceDisplay();
 
     // إغلاق نافذة التأكيد + فتح نافذة النجاح
@@ -2540,29 +2577,33 @@ function renderRegister(){ const lo=document.getElementById('registerLoggedOut')
 // ============================================
 // FIRESTORE — USER COINS
 // ============================================
-async function ensureUserDoc(uid, email, displayName){
-    if(!db) return null;
+async function ensureUserDoc(uid, email, displayName) {
+    if(!db) return { coins: 0, orders: [] };
     try {
         const userRef = db.collection('users').doc(uid);
         const doc = await userRef.get();
-        
+
         if(!doc.exists){
             await userRef.set({
                 coins: 0,
-                email: email || '',
-                displayName: displayName || '',
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                email: email || "",
+                displayName: displayName || "",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                orders: []
             });
             console.log('✅ User doc created:', uid);
-            return 0;
+            return { coins: 0, orders: [] };
         } else {
             const data = doc.data();
-            console.log('✅ User doc loaded:', uid, 'coins:', data.coins);
-            return data.coins ?? 0;
+            console.log('✅ User doc loaded:', uid, data.coins);
+            return {
+                coins: data.coins ?? 0,
+                orders: data.orders ?? []
+            };
         }
     } catch(e) {
         console.error('❌ ensureUserDoc error:', e);
-        return 0;
+        return { coins: 0, orders: [] };
     }
 }
 
@@ -2838,7 +2879,9 @@ document.addEventListener('keydown', function(e){
 function switchAdmin(p){
     document.querySelectorAll('.admin-menu button').forEach(b=>b.classList.toggle('active',b.dataset.admin===p));
     document.querySelectorAll('.admin-panel').forEach(x=>x.classList.toggle('active',x.id==='admin-panel-'+p));
-    if(p==='orders') renderAdminOrders();
+    if(p === 'orders'){
+    loadAllOrdersFromFirestore().then(() => renderAdminOrders());
+}
     if(p==='accounts') renderAdminAccounts();
     if(p==='offers') renderAdminOffers();
     if(p==='products') renderAdminProducts();
@@ -3048,13 +3091,33 @@ function resetOrderToPending(orderId){
 
     renderAdminOrders();
 }
-function approveOrder(orderId){
+async function approveOrder(orderId){
     const all = loadAllOrders();
     const i = all.findIndex(o => o.id === orderId);
     if(i < 0) return;
-    if(all[i].status === 'approved') return; // ما نكرر
+    if(all[i].status === 'approved') return;
+
     all[i].status = 'approved';
     localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+
+    // تحديث الطلب في Firestore (داخل وثيقة المستخدم)
+    if(firestoreReady && db && all[i].uid){
+        try {
+            const userRef = db.collection('users').doc(all[i].uid);
+            const doc = await userRef.get();
+            if(doc.exists){
+                const userOrders = doc.data().orders || [];
+                const idx = userOrders.findIndex(x => x.id === orderId);
+                if(idx >= 0){
+                    userOrders[idx].status = 'approved';
+                    await userRef.update({ orders: userOrders });
+                    console.log('✅ Order approved in Firestore:', orderId);
+                }
+            }
+        } catch(e) {
+            console.error('❌ Firestore approve error:', e);
+        }
+    }
 
     if(state.uid === all[i].uid){
         const mi = state.orders.findIndex(o => o.id === orderId);
@@ -3069,22 +3132,44 @@ function approveOrder(orderId){
     renderAdminOrders();
 }
 
-function rejectOrder(orderId){
+async function rejectOrder(orderId){
     const all = loadAllOrders();
     const i = all.findIndex(o => o.id === orderId);
     if(i < 0) return;
-    if(all[i].status === 'rejected') return; // ما نكرر
-    if(all[i].status === 'approved') return; // إذا مقبول → ما نرفض
+    if(all[i].status === 'rejected') return;
+    if(all[i].status === 'approved') return;
 
     all[i].status = 'rejected';
     localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
 
-    // إرجاع النقاط لحساب المستخدم (مرة واحدة فقط)
+    // إرجاع النقاط لحساب المستخدم
     const accs = loadAccounts();
     const ai = accs.findIndex(a => a.uid === all[i].uid);
     if(ai >= 0){
         accs[ai].balance = (accs[ai].balance || 0) + all[i].cost;
         localStorage.setItem('coinquest_accounts', JSON.stringify(accs));
+    }
+
+    // تحديث الطلب وإرجاع النقاط في Firestore
+    if(firestoreReady && db && all[i].uid){
+        try {
+            const userRef = db.collection('users').doc(all[i].uid);
+            const doc = await userRef.get();
+            if(doc.exists){
+                const userOrders = doc.data().orders || [];
+                const idx = userOrders.findIndex(x => x.id === orderId);
+                if(idx >= 0){
+                    userOrders[idx].status = 'rejected';
+                }
+                await userRef.update({
+                    orders: userOrders,
+                    coins: firebase.firestore.FieldValue.increment(all[i].cost)
+                });
+                console.log('✅ Order rejected & refunded in Firestore:', orderId);
+            }
+        } catch(e) {
+            console.error('❌ Firestore reject error:', e);
+        }
     }
 
     if(state.uid === all[i].uid){
@@ -3121,8 +3206,27 @@ function confirmPointsModal(){
     if(act.action==='add') accs[i].balance=(accs[i].balance||0)+v;
     else accs[i].balance=Math.max(0,(accs[i].balance||0)-v);
     localStorage.setItem('coinquest_accounts',JSON.stringify(accs));
-    if(state.uid===act.uid){ if(act.action==='add')state.balance+=v; else state.balance=Math.max(0,state.balance-v); saveAll(); updateBalanceDisplay(); }
-    closePointsModal(); renderAdminAccounts();
+    
+    // ⭐ تحديث Firestore
+    if(firestoreReady && db){
+        const delta = act.action === 'add' ? v : -v;
+        db.collection('users').doc(act.uid).update({
+            coins: firebase.firestore.FieldValue.increment(delta)
+        }).then(() => {
+            console.log('✅ Coins updated in Firestore:', act.uid, delta);
+        }).catch(e => {
+            console.error('❌ Firestore update error:', e);
+        });
+    }
+    
+    if(state.uid===act.uid){ 
+        if(act.action==='add')state.balance+=v; 
+        else state.balance=Math.max(0,state.balance-v); 
+        saveAll(); 
+        updateBalanceDisplay(); 
+    }
+    closePointsModal(); 
+    renderAdminAccounts();
 }
 function toggleBlock(uid){
     const accs = loadAccounts();
@@ -3192,13 +3296,22 @@ function initFirebase(){
                 state.displayName = u.displayName || u.email.split('@')[0];
                 state.blocked = acc ? !!acc.blocked : false;
                 saveAll();
-                if(firestoreReady && db){
-    ensureUserDoc(u.uid, u.email, state.displayName).then(coins => {
-        state.balance = coins;
+             if(firestoreReady && db){
+    ensureUserDoc(u.uid, u.email, state.displayName).then(data => {
+        state.balance = data.coins;
+        // دمج الطلبات من Firestore مع المحلية (بدون تكرار)
+        const localOrders = state.orders || [];
+        const merged = [...data.orders];
+        localOrders.forEach(o => {
+            if(!merged.find(x => x.id === o.id)) merged.push(o);
+        });
+        state.orders = merged;
+        saveAll();
         updateBalanceDisplay();
-        console.log('✅ Coins loaded from Firestore:', coins);
+        renderOrders();
+        console.log('✅ Coins & orders loaded from Firestore:', data);
     });
-}
+}   
             } else {
                 state.email = null; state.uid = null; state.displayName = null;
                 state.orders = []; state.notifications = []; state.balance = 0;
