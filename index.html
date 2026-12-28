@@ -2298,41 +2298,48 @@ function showPage(id){
 }
 function renderNotifications(){ const a=document.getElementById('notifArea'); a.innerHTML=''; state.notifications.slice(-5).forEach(n=>{ const d=document.createElement('div'); d.className='notif '+(n.type||'info'); d.innerHTML=`<span>${escapeHtml(n.text)}</span><button class="close-btn" onclick="dismissNotification(${n.id})">✕</button>`; a.appendChild(d); }); }
 function addNotification(t,type){ type=type||'info'; const n={id:Date.now()+Math.random(),text:t,type}; state.notifications.push(n); if(state.notifications.length>20)state.notifications=state.notifications.slice(-20); saveAll(); renderNotifications(); }
+
 async function openMoonetix() {
-    if (typeof firebase === 'undefined' || !firebase.auth) {
-        addNotification('❌ Firebase غير جاهز', 'rejected');
-        return;
+  if (typeof firebase === 'undefined' || !firebase.auth) {
+    addNotification('❌ Firebase غير جاهز', 'rejected');
+    return;
+  }
+  const user = firebase.auth().currentUser;
+  if (!user) {
+    addNotification('⚠️ سجّل دخول عبر Google أولاً', 'rejected');
+    return;
+  }
+  addNotification('⏳ جاري فتح حائط العروض...', 'pending');
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(WORKER_URL + '/wall', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const raw = await res.text();
+    if (!res.ok) {
+      addNotification('❌ فشل (' + res.status + '): ' + raw.slice(0, 120), 'rejected');
+      return;
     }
-    const user = firebase.auth().currentUser;
-    if (!user) {
-        addNotification('⚠️ سجّل دخول عبر Google أولاً', 'rejected');
-        return;
-    }
-    addNotification('⏳ جاري فتح حائط العروض...', 'pending');
+    let data;
     try {
-        const token = await user.getIdToken();
-        const res = await fetch(WORKER_URL + '/wall', {
-            method: 'GET',
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!res.ok) {
-            const errText = await res.text();
-            addNotification('❌ فشل فتح الحائط: ' + errText, 'rejected');
-            return;
-        }
-        const data = await res.json();
-        if (!data || !data.url) {
-            addNotification('❌ رد غير متوقع من الخادم', 'rejected');
-            return;
-        }
-        state.notifications = state.notifications.filter(n => n.type !== 'pending');
-        saveAll();
-        renderNotifications();
-        window.open(data.url, '_blank');
-        addNotification('✅ تم فتح حائط Moonetix', 'approved');
+      data = JSON.parse(raw);
     } catch (e) {
-        addNotification('❌ خطأ في الاتصال: ' + e.message, 'rejected');
+      addNotification('❌ رد غير JSON: ' + raw.slice(0, 120), 'rejected');
+      return;
     }
+    if (!data || !data.url) {
+      addNotification('❌ رد غير متوقع: ' + raw.slice(0, 120), 'rejected');
+      return;
+    }
+    state.notifications = state.notifications.filter(n => n.type !== 'pending');
+    saveAll();
+    renderNotifications();
+    window.open(data.url, '_blank');
+    addNotification('✅ تم فتح حائط Moonetix', 'approved');
+  } catch (e) {
+    addNotification('❌ خطأ في الاتصال: ' + e.message, 'rejected');
+  }
 }
 function dismissNotification(id){ state.notifications=state.notifications.filter(n=>n.id!==id); saveAll(); renderNotifications(); }
 function renderTasks(){
