@@ -2598,11 +2598,25 @@ async function simpleRedeem(itemId) {
     updateBalanceDisplay();
 
     if (firestoreReady && db && state.uid) {
-        db.collection('users').doc(state.uid).set({
-            orders: firebase.firestore.FieldValue.arrayUnion(order),
-            coins: firebase.firestore.FieldValue.increment(-item.cost)
-        }, { merge: true }).catch(e => console.error('Firestore save error:', e));
-    }
+    const userRef = db.collection('users').doc(state.uid);
+    userRef.get().then(doc => {
+        const currentOrders = doc.exists ? (doc.data().orders || []) : [];
+        currentOrders.push(order);
+        const currentCoins = doc.exists ? (doc.data().coins || 0) : 0;
+        return userRef.set({
+            orders: currentOrders,
+            coins: currentCoins - item.cost
+        }, { merge: true });
+    })
+    .then(() => {
+        addNotification('✅ تم حفظ الطلب في السحابة', 'approved');
+    })
+    .catch(e => {
+        addNotification('❌ فشل الحفظ في السحابة: ' + e.message, 'rejected');
+    });
+} else {
+    addNotification('⚠️ Firestore غير جاهز (ready=' + firestoreReady + ', uid=' + state.uid + ')', 'rejected');
+}
 
     document.getElementById('orderSuccessModal').classList.remove('hidden');
 }
