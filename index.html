@@ -2243,6 +2243,16 @@ function loadState() {
             if (p.offerCompanies) state.offerCompanies = p.offerCompanies;
         } catch(e) {}
     }
+    // ✅ ضمان وجود Moonetix لكل المستخدمين (جدد وقدامى)
+if (!state.offerCompanies.some(c => c.type === 'moonetix')) {
+    state.offerCompanies.unshift({
+        id: 'moonetix',
+        name: 'Moonetix',
+        type: 'moonetix',
+        active: true,
+        stopNote: ''
+    });
+}
     state.storeCatalog = JSON.parse(JSON.stringify(STORE_CATALOG));
     state.balance = 0;
 }
