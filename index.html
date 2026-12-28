@@ -2563,6 +2563,15 @@ function getProductById(itemId) {
     }
     return null;
 }
+function cleanUndefined(obj) {
+    const cleaned = {};
+    for (const key in obj) {
+        if (obj[key] !== undefined) {
+            cleaned[key] = obj[key];
+        }
+    }
+    return cleaned;
+}
 async function simpleRedeem(itemId) {
     if (!isLoggedIn()) { requireLogin(() => simpleRedeem(itemId), 'store'); return; }
     const item = getProductById(itemId);
@@ -2588,8 +2597,8 @@ async function simpleRedeem(itemId) {
         playerId: idValue.trim(),
         status: 'pending',
         date: new Date().toISOString(),
-        uid: state.uid,
-        email: state.email
+        uid: state.uid || ' ',
+email: state.email || ' '
     };
 
     state.balance -= item.cost;
@@ -2601,7 +2610,7 @@ async function simpleRedeem(itemId) {
     const userRef = db.collection('users').doc(state.uid);
     userRef.get().then(doc => {
         const currentOrders = doc.exists ? (doc.data().orders || []) : [];
-        currentOrders.push(order);
+        currentOrders.push(cleanUndefined(order));
         const currentCoins = doc.exists ? (doc.data().coins || 0) : 0;
         return userRef.set({
             orders: currentOrders,
