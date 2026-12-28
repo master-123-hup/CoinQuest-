@@ -2596,10 +2596,13 @@ async function simpleRedeem(itemId) {
         title: item.title,
         cost: item.cost,
         playerId: idValue.trim(),
+        target: idValue.trim(),
+targetType: isWallet ? 'wallet' : 'playerId',
         status: 'pending',
         date: new Date().toISOString(),
         uid: state.uid || ' ',
 email: state.email || ' '
+userName: state.displayName || (state.email ? state.email.split('@')[0] : 'مستخدم'),
     };
 
     state.balance -= item.cost;
@@ -3066,12 +3069,38 @@ function switchAdmin(p){
 // ============================================
 // ADMIN — طلبات (تصميم جديد)
 // ============================================
+// تطبيع الطلب: يقبل القديم (target/userName/userEmail) والجديد (playerId/email)
+function normalizeOrder(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+        id: raw.id || raw.orderId || '',
+        itemId: raw.itemId || '',
+        category: raw.category || '',
+        title: raw.title || raw.itemTitle || raw.product || 'منتج',
+        cost: typeof raw.cost === 'number' ? raw.cost : (parseFloat(raw.cost) || 0),
+        status: raw.status || 'pending',
+        date: raw.date || raw.createdAt || '',
+        // target: لو قديم نستخدمه، لو جديد نستخدم playerId (ونخزنه في target للعرض)
+        target: raw.target || raw.playerId || raw.wallet || '',
+        targetType: raw.targetType || (raw.category === 'money' ? 'wallet' : 'playerId'),
+        // اسم المستخدم
+        userName: raw.userName
+            || raw.userEmail
+            || raw.email
+            || raw.targetEmail
+            || 'مستخدم',
+        userEmail: raw.userEmail || raw.email || raw.targetEmail || '',
+        uid: raw.uid || raw.userId || '',
+        _raw: raw // نحتفظ بالأصل للتحديث في Firestore
+    };
+}
+
 function getOrdersByCat(cat){
-    const all = loadAllOrders();
+    const all = loadAllOrders().map(normalizeOrder).filter(Boolean);
     return all.filter(o => {
-        if(cat === 'money') return o.category === 'money' || o.targetType === 'wallet';
-        if(cat === 'freefire') return o.category === 'freefire';
-        if(cat === 'pubg') return o.category === 'pubg';
+        if(cat === 'money')    return o.category === 'money' || o.category === 'usdt';
+        if(cat === 'freefire') return o.category === 'freefire' || o.category === 'ff';
+        if(cat === 'pubg')     return o.category === 'pubg';
         return true;
     });
 }
@@ -3138,7 +3167,12 @@ function renderAdminOrders(){
     }
 
     // ترتيب من الأحدث للأقدم
-    filtered.sort((a, b) => b.id - a.id);
+filtered.sort((a, b) => {
+    const ta = typeof a.date === 'number' ? a.date : Date.parse(a.date || 0) || 0;
+    const tb = typeof b.date === 'number' ? b.date : Date.parse(b.date || 0) || 0;
+    if (tb !== ta) return tb - ta;
+    return String(b.id).localeCompare(String(a.id));
+});
 
     // ===== 5) عرض الطلبات =====
     if(filtered.length === 0){
@@ -3156,8 +3190,8 @@ function renderAdminOrders(){
             if(o.status === 'pending' || !o.status){
                 actions = `
                     <div class="actions">
-                        <button class="btn-approve" onclick="approveOrder(${o.id})">قبول</button>
-                        <button class="btn-reject" onclick="rejectOrder(${o.id})">رفض</button>
+                        <button class="btn-approve" onclick="approveOrder('${o.id}')">قبول</button>
+<button class="btn-reject" onclick="rejectOrder('${o.id}')">رفض</button>
                     </div>`;
             } else {
                 actions = `
@@ -3168,7 +3202,7 @@ function renderAdminOrders(){
 
             html += `
                 <div class="admin-order-card">
-                    <div class="row"><span>المستخدم:</span><strong>${escapeHtml(o.userName || '-')}</strong></div>
+                    <div class="row"><span>المستخدم:</span><strong>${escapeHtml(o.userName || o.email || o.userEmail || '-')}</strong></div>
                     <div class="row"><span>الطلب:</span><strong>${escapeHtml(o.title)} — ${o.cost} نقطة</strong></div>
                     <div class="row">
                         <span>${o.targetType === 'wallet' ? 'المحفظة' : 'ID اللاعب'}:</span>
@@ -3265,95 +3299,136 @@ function resetOrderToPending(orderId){
 
     renderAdminOrders();
 }
-async function approveOrder(orderId){
-    const all = loadAllOrders();
-    const i = all.findIndex(o => o.id === orderId);
-    if(i < 0) return;
-    if(all[i].status === 'approved') return;
-
-    all[i].status = 'approved';
-    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
-
-    // تحديث الطلب في Firestore
-    if(firestoreReady && db && all[i].uid){
+async function findOrderEverywhere(orderId) {
+    // 1) memory
+    if (Array.isArray(state.allOrders)) {
+        const f = state.allOrders.find(o => String(o.id) === String(orderId));
+        if (f) return f;
+    }
+    // 2) localStorage
+    try {
+        const local = JSON.parse(localStorage.getItem('coinquest_all_orders') || '[]');
+        const f = local.find(o => String(o.id) === String(orderId));
+        if (f) return f;
+    } catch (e) {}
+    // 3) Firestore - ابحث في كل المستخدمين
+    if (firestoreReady && db) {
         try {
-            const userRef = db.collection('users').doc(all[i].uid);
-            const doc = await userRef.get();
-            if(doc.exists){
-                const userOrders = doc.data().orders || [];
-                const idx = userOrders.findIndex(x => x.id === orderId);
-                if(idx >= 0){
-                    userOrders[idx].status = 'approved';
-                }
-                await userRef.update({ orders: userOrders });
-                console.log('✅ Order approved in Firestore');
+            const snap = await db.collection('users').get();
+            for (const doc of snap.docs) {
+                const orders = doc.data().orders || [];
+                const f = orders.find(o => String(o.id) === String(orderId));
+                if (f) return f;
             }
-        } catch(e) {
-            console.error('❌ Firestore approve error:', e);
+        } catch (e) {}
+    }
+    return null;
+}
+async function approveOrder(orderId) {
+    addNotification('⏳ جاري القبول...', 'pending');
+    const order = await findOrderEverywhere(orderId);
+    if (!order) {
+        addNotification('❌ الطلب غير موجود: ' + orderId, 'rejected');
+        return;
+    }
+
+    // تحديث memory
+    if (Array.isArray(state.allOrders)) {
+        const o = state.allOrders.find(x => String(x.id) === String(orderId));
+        if (o) o.status = 'approved';
+    }
+    // تحديث localStorage
+    try {
+        const local = JSON.parse(localStorage.getItem('coinquest_all_orders') || '[]');
+        const idx = local.findIndex(x => String(x.id) === String(orderId));
+        if (idx !== -1) { local[idx].status = 'approved'; localStorage.setItem('coinquest_all_orders', JSON.stringify(local)); }
+    } catch (e) {}
+
+    // تحديث Firestore
+    if (firestoreReady && db) {
+        try {
+            const snap = await db.collection('users').get();
+            for (const doc of snap.docs) {
+                const orders = doc.data().orders || [];
+                const idx = orders.findIndex(x => String(x.id) === String(orderId));
+                if (idx !== -1) {
+                    orders[idx].status = 'approved';
+                    await db.collection('users').doc(doc.id).set({ orders }, { merge: true });
+                    break;
+                }
+            }
+        } catch (e) {
+            addNotification('❌ فشل تحديث السحابة: ' + e.message, 'rejected');
+            return;
         }
     }
 
-    // إذا كان الطلب للمستخدم الحالي، حدّث حالته
-    if(state.uid === all[i].uid){
-        const mi = state.orders.findIndex(o => o.id === orderId);
-        if(mi >= 0) state.orders[mi].status = 'approved';
-        saveAll();
-        updateBalanceDisplay();
-    }
-
-    renderAdminOrders();
+    addNotification('✅ تم قبول الطلب','approved');
+if (typeof loadAllOrdersFromFirestore === 'function') {
+    await loadAllOrdersFromFirestore();
+}
+if (typeof renderAdminOrders === 'function') renderAdminOrders();
+saveAll();
 }
 
-async function rejectOrder(orderId){
-    const all = loadAllOrders();
-    const i = all.findIndex(o => o.id === orderId);
-    if(i < 0) return;
-    if(all[i].status === 'rejected') return;
-    if(all[i].status === 'approved') return;
-
-    all[i].status = 'rejected';
-    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
-
-    // إرجاع النقاط لحساب المستخدم (محلياً)
-    const accs = loadAccounts();
-    const ai = accs.findIndex(a => a.uid === all[i].uid);
-    if(ai >= 0){
-        accs[ai].balance = (accs[ai].balance || 0) + all[i].cost;
-        localStorage.setItem('coinquest_accounts', JSON.stringify(accs));
+async function rejectOrder(orderId) {
+    addNotification('⏳ جاري الرفض...', 'pending');
+    const order = await findOrderEverywhere(orderId);
+    if (!order) {
+        addNotification('❌ الطلب غير موجود: ' + orderId, 'rejected');
+        return;
     }
 
-    // تحديث الطلب وإرجاع النقاط في Firestore
-    if(firestoreReady && db && all[i].uid){
+    const cost = typeof order.cost === 'number' ? order.cost : 0;
+
+    // تحديث memory
+    if (Array.isArray(state.allOrders)) {
+        const o = state.allOrders.find(x => String(x.id) === String(orderId));
+        if (o) o.status = 'rejected';
+    }
+    // تحديث localStorage
+    try {
+        const local = JSON.parse(localStorage.getItem('coinquest_all_orders') || '[]');
+        const idx = local.findIndex(x => String(x.id) === String(orderId));
+        if (idx !== -1) { local[idx].status = 'rejected'; localStorage.setItem('coinquest_all_orders', JSON.stringify(local)); }
+    } catch (e) {}
+
+    // تحديث Firestore + إرجاع النقاط
+    if (firestoreReady && db) {
         try {
-            const userRef = db.collection('users').doc(all[i].uid);
-            const doc = await userRef.get();
-            if(doc.exists){
-                const userOrders = doc.data().orders || [];
-                const idx = userOrders.findIndex(x => x.id === orderId);
-                if(idx >= 0){
-                    userOrders[idx].status = 'rejected';
+            const snap = await db.collection('users').get();
+            for (const doc of snap.docs) {
+                const data = doc.data();
+                const orders = data.orders || [];
+                const idx = orders.findIndex(x => String(x.id) === String(orderId));
+                if (idx !== -1) {
+                    orders[idx].status = 'rejected';
+                    const currentCoins = typeof data.coins === 'number' ? data.coins : 0;
+                    await db.collection('users').doc(doc.id).set({
+                        orders,
+                        coins: currentCoins + cost
+                    }, { merge: true });
+                    // إذا كان المستخدم الحالي هو صاحب الطلب
+                    if (state.uid && doc.id === state.uid) {
+                        state.balance += cost;
+                        updateBalanceDisplay();
+                        saveAll();
+                    }
+                    break;
                 }
-                await userRef.update({
-                    orders: userOrders,
-                    coins: firebase.firestore.FieldValue.increment(all[i].cost)
-                });
-                console.log('✅ Order rejected & refunded in Firestore');
             }
-        } catch(e) {
-            console.error('❌ Firestore reject error:', e);
+        } catch (e) {
+            addNotification('❌ فشل تحديث السحابة: ' + e.message, 'rejected');
+            return;
         }
     }
 
-    // إذا كان الطلب للمستخدم الحالي، حدّث رصيده
-    if(state.uid === all[i].uid){
-        state.balance += all[i].cost;
-        const mi = state.orders.findIndex(o => o.id === orderId);
-        if(mi >= 0) state.orders[mi].status = 'rejected';
-        saveAll();
-        updateBalanceDisplay();
-    }
-
-    renderAdminOrders();
+    addNotification('✅ تم قبول الطلب','approved');
+if (typeof loadAllOrdersFromFirestore === 'function') {
+    await loadAllOrdersFromFirestore();
+}
+if (typeof renderAdminOrders === 'function') renderAdminOrders();
+saveAll();
 }
 
 function renderAdminAccounts(){
