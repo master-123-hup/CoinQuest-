@@ -3270,7 +3270,7 @@ async function approveOrder(orderId){
     all[i].status = 'approved';
     localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
 
-    // تحديث الطلب في Firestore (داخل وثيقة المستخدم)
+    // تحديث الطلب في Firestore
     if(firestoreReady && db && all[i].uid){
         try {
             const userRef = db.collection('users').doc(all[i].uid);
@@ -3280,25 +3280,23 @@ async function approveOrder(orderId){
                 const idx = userOrders.findIndex(x => x.id === orderId);
                 if(idx >= 0){
                     userOrders[idx].status = 'approved';
-                    await userRef.update({ orders: userOrders });
-                    console.log('✅ Order approved in Firestore:', orderId);
                 }
+                await userRef.update({ orders: userOrders });
+                console.log('✅ Order approved in Firestore');
             }
         } catch(e) {
             console.error('❌ Firestore approve error:', e);
         }
     }
 
+    // إذا كان الطلب للمستخدم الحالي، حدّث حالته
     if(state.uid === all[i].uid){
         const mi = state.orders.findIndex(o => o.id === orderId);
-        if(mi >= 0){
-            state.orders[mi].status = 'approved';
-            saveAll();
-            addNotification(`تم قبول طلبك: ${all[i].title}`, 'approved');
-            renderNotifications();
-            updateBalanceDisplay();
-        }
+        if(mi >= 0) state.orders[mi].status = 'approved';
+        saveAll();
+        updateBalanceDisplay();
     }
+
     renderAdminOrders();
 }
 
@@ -3312,7 +3310,7 @@ async function rejectOrder(orderId){
     all[i].status = 'rejected';
     localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
 
-    // إرجاع النقاط لحساب المستخدم
+    // إرجاع النقاط لحساب المستخدم (محلياً)
     const accs = loadAccounts();
     const ai = accs.findIndex(a => a.uid === all[i].uid);
     if(ai >= 0){
@@ -3335,22 +3333,22 @@ async function rejectOrder(orderId){
                     orders: userOrders,
                     coins: firebase.firestore.FieldValue.increment(all[i].cost)
                 });
-                console.log('✅ Order rejected & refunded in Firestore:', orderId);
+                console.log('✅ Order rejected & refunded in Firestore');
             }
         } catch(e) {
             console.error('❌ Firestore reject error:', e);
         }
     }
 
+    // إذا كان الطلب للمستخدم الحالي، حدّث رصيده
     if(state.uid === all[i].uid){
         state.balance += all[i].cost;
         const mi = state.orders.findIndex(o => o.id === orderId);
         if(mi >= 0) state.orders[mi].status = 'rejected';
-        addNotification(`تم رفض طلبك: ${all[i].title} — إرجاع ${all[i].cost} نقطة`, 'rejected');
         saveAll();
-        renderNotifications();
         updateBalanceDisplay();
     }
+
     renderAdminOrders();
 }
 
