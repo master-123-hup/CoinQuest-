@@ -3275,28 +3275,56 @@ function showCopyToast(msg){
 }
 
 // إعادة الطلب إلى قيد المراجعة (بدون تغيير النقاط)
-function resetOrderToPending(orderId){
-    const all = loadAllOrders();
-    const i = all.findIndex(o => o.id === orderId);
-    if(i < 0) return;
-    const prevStatus = all[i].status;
+async function resetOrderToPending(orderId){
+    addNotification('⏳ جاري الإرجاع...', 'pending');
 
-    // إذا كان مرفوض → ما نرجع النقاط (لأنها رجعت لما رُفض)
-    // إذا كان مقبول → ما نخصم النقاط (لأنها خُصمت لما قُبل)
-    // فقط نغيّر الحالة إلى pending
-    all[i].status = 'pending';
-    localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+    // 1) memory
+    if (Array.isArray(state.allOrders)) {
+        const o = state.allOrders.find(x => String(x.id) === String(orderId));
+        if (o) o.status = 'pending';
+    }
 
-    // إذا الطلب تبع المستخدم الحالي → نحدّث حالته
-    if(state.uid === all[i].uid){
-        const mi = state.orders.findIndex(o => o.id === orderId);
-        if(mi >= 0){
+    // 2) localStorage
+    try {
+        const all = loadAllOrders();
+        const i = all.findIndex(o => String(o.id) === String(orderId));
+        if (i !== -1) {
+            all[i].status = 'pending';
+            localStorage.setItem('coinquest_all_orders', JSON.stringify(all));
+        }
+    } catch (e) {}
+
+    // 3) Firestore (البحث عن الطلب في كل المستخدمين)
+    if (firestoreReady && db) {
+        try {
+            const snap = await db.collection('users').get();
+            for (const doc of snap.docs) {
+                const orders = doc.data().orders || [];
+                const idx = orders.findIndex(x => String(x.id) === String(orderId));
+                if (idx !== -1) {
+                    orders[idx].status = 'pending';
+                    await db.collection('users').doc(doc.id).set({ orders }, { merge: true });
+                    break;
+                }
+            }
+        } catch (e) {
+            addNotification('❌ فشل التحديث: ' + e.message, 'rejected');
+            return;
+        }
+    }
+
+    // 4) state.orders للمستخدم الحالي
+    if (Array.isArray(state.orders)) {
+        const mi = state.orders.findIndex(o => String(o.id) === String(orderId));
+        if (mi !== -1) {
             state.orders[mi].status = 'pending';
             saveAll();
             updateBalanceDisplay();
         }
     }
 
+    addNotification('✅ تم إرجاع الطلب لقيد المراجعة', 'approved');
+    if (typeof loadAllOrdersFromFirestore === 'function') await loadAllOrdersFromFirestore();
     renderAdminOrders();
 }
 async function findOrderEverywhere(orderId) {
