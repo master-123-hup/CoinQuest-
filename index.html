@@ -2592,6 +2592,7 @@ async function simpleRedeem(itemId) {
     const order = {
         id: 'ORD-' + Date.now(),
         itemId: item.id,
+        category: item.category || (item.id.startsWith('usdt') ? 'money' : item.id.startsWith('ff') ? 'freefire' : 'pubg'),
         title: item.title,
         cost: item.cost,
         playerId: idValue.trim(),
@@ -2603,6 +2604,9 @@ email: state.email || ' '
 
     state.balance -= item.cost;
     state.orders.push(order);
+    const allOrders = loadAllOrders();
+allOrders.push(order);
+localStorage.setItem('coinquest_all_orders', JSON.stringify(allOrders));
     saveAll();
     updateBalanceDisplay();
 
