@@ -3459,6 +3459,7 @@ function initFirebase(){
     auth.onAuthStateChanged(async (u) => {
     resetAdminState();
     if (u) {
+    addNotification('🔍 Debug: تسجيل دخول ' + (u.email || 'بدون بريد') + ' | uid=' + u.uid, 'info');
         const accs = loadAccounts();
         const acc = accs.find(a => a.uid === u.uid);
         if (acc && acc.blocked) { auth.signOut(); return; }
@@ -3473,7 +3474,7 @@ function initFirebase(){
             try {
                 // 1) أنشئ/اجلب وثيقة المستخدم
                 const userData = await ensureUserDoc(u.uid, u.email, state.displayName);
-
+addNotification('✅ ensureUserDoc: coins=' + userData.coins + ', orders=' + (userData.orders ? userData.orders.length : 0), 'approved');
                 // 2) حدّث الرصيد والطلبات من Firestore
                 state.balance = userData.coins || 0;
                 const fsOrders = userData.orders || [];
@@ -3490,6 +3491,7 @@ function initFirebase(){
                 console.log('✅ User synced:', u.email, '| coins:', state.balance, '| orders:', state.orders.length);
             } catch (e) {
                 console.error('❌ Sync error:', e);
+addNotification('❌ خطأ في المزامنة: ' + e.message, 'rejected');
             }
         }
     } else {
