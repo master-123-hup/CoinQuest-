@@ -2192,7 +2192,7 @@ function saveAll() {
         if (idx >= 0) accounts[idx] = acc; else accounts.push(acc);
         localStorage.setItem('coinquest_accounts', JSON.stringify(accounts));
     }
-    const allOrders = loadAllOrders();
+    const allOrders = loadAllOrders().map(normalizeOrder).filter(Boolean);
     state.orders.forEach(o => {
         const idx = allOrders.findIndex(x => x.id === o.id);
         if (idx >= 0) allOrders[idx] = o; else allOrders.push(o);
@@ -3187,28 +3187,28 @@ filtered.sort((a, b) => {
             const st = statusMap[o.status || 'pending'];
 
             let actions = '';
-            if(o.status === 'pending' || !o.status){
-                actions = `
-                    <div class="actions">
-                        <button class="btn-approve" onclick="approveOrder('${o.id}')">قبول</button>
-<button class="btn-reject" onclick="rejectOrder('${o.id}')">رفض</button>
-                    </div>`;
-            } else {
-                actions = `
-                    <div class="actions">
-                        <button class="btn-toggle" onclick="resetOrderToPending(${o.id})">↩ إعادة إلى قيد المراجعة</button>
-                    </div>`;
-            }
+if(o.status === 'pending' || !o.status){
+    actions = `
+        <div class="actions">
+            <button class="btn-approve" onclick="approveOrder('${o.id}')">قبول</button>
+            <button class="btn-reject" onclick="rejectOrder('${o.id}')">رفض</button>
+        </div>`;
+} else {
+    actions = `
+        <div class="actions">
+            <button class="btn-toggle" onclick="resetOrderToPending('${o.id}')">↩ إعادة إلى قيد المراجعة</button>
+        </div>`;
+}
 
             html += `
                 <div class="admin-order-card">
                     <div class="row"><span>المستخدم:</span><strong>${escapeHtml(o.userName || o.email || o.userEmail || '-')}</strong></div>
-                    <div class="row"><span>الطلب:</span><strong>${escapeHtml(o.title)} — ${o.cost} نقطة</strong></div>
+<div class="row"><span>الطلب:</span><strong>${escapeHtml(o.title)} — ${o.cost} نقطة</strong></div>
                     <div class="row">
                         <span>${o.targetType === 'wallet' ? 'المحفظة' : 'ID اللاعب'}:</span>
                         <span class="copy-val">
                             <strong>${escapeHtml(o.target)}</strong>
-                            <button class="copy-btn" onclick="copyOrderTarget('${escapeHtml(o.target).replace(/'/g,"\\'")}')">نسخ</button>
+                            <button class="copy-btn" data-target="${escapeHtml(o.target)}" onclick="copyOrderTarget(this.dataset.target)">نسخ</button>
                         </span>
                     </div>
                     <div class="row"><span>التاريخ:</span><strong>${escapeHtml(o.date)}</strong></div>
