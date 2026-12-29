@@ -2875,6 +2875,7 @@ async function ensureUserDoc(user) {
         const snap = await ref.get();
         if (snap.exists) {
             const d = snap.data() || {};
+            addNotification('🔎 d.coins = ' + d.coins + ' | type = ' + typeof d.coins, 'pending');
             return {
                 coins: typeof d.coins === 'number' ? d.coins : 0,
                 isNew: false
@@ -2924,6 +2925,7 @@ let isNewUser = false;
 if(firestoreReady && db){
     const data = await ensureUserDoc(u);
     coins = data.coins;
+    addNotification('🔎 coins المستخدم = ' + coins, 'pending');
     isNewUser = data.isNew;
             
             if(isNewUser && coins === 0){
