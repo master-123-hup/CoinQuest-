@@ -2868,6 +2868,34 @@ async function loadUserCoinsFromFirestore(uid){
         return 0;
     }
 }
+async function ensureUserDoc(user) {
+    if (!firestoreReady || !db || !user) return { coins: 0, isNew: false };
+    try {
+        const ref = db.collection('users').doc(user.uid);
+        const snap = await ref.get();
+        if (snap.exists) {
+            const d = snap.data() || {};
+            return {
+                coins: typeof d.coins === 'number' ? d.coins : 0,
+                isNew: false
+            };
+        }
+        // مستخدم جديد → إنشاء مستند افتراضي
+        await ref.set({
+            coins: 0,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'مستخدم'),
+            email: user.email || '',
+            orders: [],
+            blocked: false
+        });
+        console.log('✅ User doc created:', user.uid);
+        return { coins: 0, isNew: true };
+    } catch (e) {
+        console.error('❌ ensureUserDoc error:', e);
+        return { coins: 0, isNew: false };
+    }
+}
 async function signInWithGoogle(){
     if(!firebaseReady||!auth){
         alert('⚠️ Firebase لم يتم إعداده.\nاملأ firebaseConfig.');
@@ -2892,10 +2920,11 @@ async function signInWithGoogle(){
         state.blocked = acc ? !!acc.blocked : false;
         
         let coins = 0;
-        if(firestoreReady && db){
-            const isNewUser = !localStorage.getItem('coinquest_gift_' + u.uid);
-            const data = await ensureUserDoc(u.uid, u.email, state.displayName);
-coins = data.coins;
+let isNewUser = false;
+if(firestoreReady && db){
+    const data = await ensureUserDoc(u);
+    coins = data.coins;
+    isNewUser = data.isNew;
             
             if(isNewUser && coins === 0){
                 try {
