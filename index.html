@@ -3180,9 +3180,14 @@ function countByStatus(orders, status){
     return orders.filter(o => (o.status || 'pending') === status).length;
 }
 
-function renderAdminOrders(){
+async function renderAdminOrders(){
     const c = document.getElementById('admin-panel-orders');
     if(!c) return;
+
+    // 🔄 اجلب من Firestore أولاً (المصدر الحقيقي)
+    if (typeof loadAllOrdersFromFirestore === 'function') {
+        try { await loadAllOrdersFromFirestore(); } catch (e) {}
+    }
 
     const allOrders = loadAllOrders().map(normalizeOrder).filter(Boolean);
 
