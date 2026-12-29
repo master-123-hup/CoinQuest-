@@ -2824,35 +2824,6 @@ function renderRegister(){ const lo=document.getElementById('registerLoggedOut')
 // ============================================
 // FIRESTORE — USER COINS
 // ============================================
-async function ensureUserDoc(uid, email, displayName) {
-    if(!db) return { coins: 0, orders: [] };
-    try {
-        const userRef = db.collection('users').doc(uid);
-        const doc = await userRef.get();
-
-        if(!doc.exists){
-            await userRef.set({
-                coins: 0,
-                email: email || "",
-                displayName: displayName || "",
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                orders: []
-            });
-            console.log('✅ User doc created:', uid);
-            return { coins: 0, orders: [] };
-        } else {
-            const data = doc.data();
-            console.log('✅ User doc loaded:', uid, data.coins);
-            return {
-                coins: data.coins ?? 0,
-                orders: data.orders ?? []
-            };
-        }
-    } catch(e) {
-        console.error('❌ ensureUserDoc error:', e);
-        return { coins: 0, orders: [] };
-    }
-}
 
 async function loadUserCoinsFromFirestore(uid){
     if(!db) return 0;
