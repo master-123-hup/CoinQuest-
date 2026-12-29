@@ -3414,49 +3414,63 @@ async function findOrderEverywhere(orderId) {
 }
 async function approveOrder(orderId) {
     addNotification('⏳ جاري القبول...', 'pending');
-    const order = await findOrderEverywhere(orderId);
-    if (!order) {
-        addNotification('❌ الطلب غير موجود: ' + orderId, 'rejected');
-        return;
-    }
 
-    // تحديث memory
-    if (Array.isArray(state.allOrders)) {
-        const o = state.allOrders.find(x => String(x.id) === String(orderId));
-        if (o) o.status = 'approved';
-    }
-    // تحديث localStorage
-    try {
-        const local = JSON.parse(localStorage.getItem('coinquest_all_orders') || '[]');
-        const idx = local.findIndex(x => String(x.id) === String(orderId));
-        if (idx !== -1) { local[idx].status = 'approved'; localStorage.setItem('coinquest_all_orders', JSON.stringify(local)); }
-    } catch (e) {}
+    let updatedUid = null;
+    let updatedOrder = null;
 
-    // تحديث Firestore
+    // 1) نبحث عن الطلب في Firestore أولاً (المصدر الحقيقي) ونحدّثه هناك
     if (firestoreReady && db) {
         try {
             const snap = await db.collection('users').get();
             for (const doc of snap.docs) {
-                const orders = doc.data().orders || [];
+                const data = doc.data() || {};
+                const orders = Array.isArray(data.orders) ? data.orders.slice() : [];
                 const idx = orders.findIndex(x => String(x.id) === String(orderId));
                 if (idx !== -1) {
-                    orders[idx].status = 'approved';
+                    orders[idx] = Object.assign({}, orders[idx], { status: 'approved' });
                     await db.collection('users').doc(doc.id).set({ orders }, { merge: true });
+                    updatedUid = doc.id;
+                    updatedOrder = orders[idx];
                     break;
                 }
             }
         } catch (e) {
-            addNotification('❌ فشل تحديث السحابة: ' + e.message, 'rejected');
+            addNotification('❌ فشل تحديث Firestore: ' + e.message, 'rejected');
             return;
         }
     }
 
-    addNotification('✅ تم قبول الطلب','approved');
-if (typeof loadAllOrdersFromFirestore === 'function') {
-    await loadAllOrdersFromFirestore();
-}
-if (typeof renderAdminOrders === 'function') renderAdminOrders();
-saveAll();
+    if (!updatedUid) {
+        addNotification('❌ الطلب غير موجود في السحابة: ' + orderId, 'rejected');
+        return;
+    }
+
+    // 2) نحدّث localStorage بعد نجاح Firestore
+    try {
+        const local = loadAllOrders();
+        const i = local.findIndex(x => String(x.id) === String(orderId));
+        if (i !== -1) {
+            local[i].status = 'approved';
+            localStorage.setItem('coinquest_all_orders', JSON.stringify(local));
+        }
+    } catch (e) {}
+
+    // 3) نحدّث طلبات المستخدم الحالي إذا كان هو صاحب الطلب
+    if (Array.isArray(state.orders)) {
+        const mi = state.orders.findIndex(o => String(o.id) === String(orderId));
+        if (mi !== -1) {
+            state.orders[mi].status = 'approved';
+        }
+    }
+
+    // 4) نجبر إعادة قراءة الطلبات من Firestore قبل الرسم
+    if (typeof loadAllOrdersFromFirestore === 'function') {
+        try { await loadAllOrdersFromFirestore(); } catch (e) {}
+    }
+
+    saveAll();
+    addNotification('✅ تم قبول الطلب', 'approved');
+    if (typeof renderAdminOrders === 'function') renderAdminOrders();
 }
 
 async function rejectOrder(orderId) {
