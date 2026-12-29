@@ -2219,8 +2219,9 @@ async function loadAllOrdersFromFirestore(){
         });
         const local = loadAllOrders();
         local.forEach(o => {
-            if(!list.find(x => x.id === o.id)) list.push(o);
-        });
+    const exists = list.find(x => String(x.id) === String(o.id));
+    if (!exists) list.push(o);
+});
         localStorage.setItem('coinquest_all_orders', JSON.stringify(list));
         return list;
     } catch(e) {
@@ -2256,7 +2257,17 @@ if (!state.offerCompanies.some(c => c.type === 'moonetix')) {
     state.storeCatalog = JSON.parse(JSON.stringify(STORE_CATALOG));
     state.balance = 0;
 }
-function updateBalanceDisplay(){ document.getElementById('balanceDisplay').textContent=state.balance; document.getElementById('statPoints').textContent=state.balance; document.getElementById('statOrders').textContent=state.orders.length; document.getElementById('statApproved').textContent=state.orders.filter(o=>o.status==='approved').length; }
+function formatCoins(n) {
+  const num = Number(n);
+  if (!isFinite(num)) return '0';
+  return parseFloat(num.toFixed(2)).toString();
+}
+function updateBalanceDisplay() {
+  document.getElementById('balanceDisplay').textContent = formatCoins(state.balance);
+  document.getElementById('statPoints').textContent = formatCoins(state.balance);
+  document.getElementById('statOrders').textContent = state.orders.length;
+  document.getElementById('statApproved').textContent = state.orders.filter(o => o.status === 'approved').length;
+}
 function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"]/g,m=>m==='&'?'&amp;':m==='<'?'&lt;':m==='>'?'&gt;':m==='"'?'&quot;':m); }
 function isLoggedIn(){ return !!state.email && !!state.uid; }
 function requireLogin(action, returnPage){ if(isLoggedIn()){if(action)action();return true;} state.returnPage=returnPage||'store'; state.returnAction=action||null; showPage('register'); const msg=document.getElementById('authMsg'); msg.style.display='block'; msg.textContent='⚠️ سجّل عبر Google أولاً مشان تكمل'; return false; }
@@ -3173,7 +3184,7 @@ function renderAdminOrders(){
     const c = document.getElementById('admin-panel-orders');
     if(!c) return;
 
-    const allOrders = loadAllOrders();
+    const allOrders = loadAllOrders().map(normalizeOrder).filter(Boolean);
 
     // ===== 1) الفلاتر الرئيسية (3 أصناف) =====
     const cats = [
@@ -3445,23 +3456,6 @@ async function approveOrder(orderId) {
         return;
     }
 
-    // 2) نحدّث localStorage بعد نجاح Firestore
-    try {
-        const local = loadAllOrders();
-        const i = local.findIndex(x => String(x.id) === String(orderId));
-        if (i !== -1) {
-            local[i].status = 'approved';
-            localStorage.setItem('coinquest_all_orders', JSON.stringify(local));
-        }
-    } catch (e) {}
-
-    // 3) نحدّث طلبات المستخدم الحالي إذا كان هو صاحب الطلب
-    if (Array.isArray(state.orders)) {
-        const mi = state.orders.findIndex(o => String(o.id) === String(orderId));
-        if (mi !== -1) {
-            state.orders[mi].status = 'approved';
-        }
-    }
 
     // 4) نجبر إعادة قراءة الطلبات من Firestore قبل الرسم
     if (typeof loadAllOrdersFromFirestore === 'function') {
@@ -3533,49 +3527,125 @@ if (typeof renderAdminOrders === 'function') renderAdminOrders();
 saveAll();
 }
 
-function renderAdminAccounts(){
-    const c=document.getElementById('admin-panel-accounts');
-    const accs=loadAccounts();
-    if(accs.length===0){ c.innerHTML='<div class="empty-msg">لا يوجد حسابات</div>'; return; }
-    c.innerHTML='';
-    accs.forEach(a=>{
-        const all=loadAllOrders(); const uo=all.filter(o=>o.uid===a.uid);
-        const d=document.createElement('div'); d.className='admin-order';
-        d.innerHTML=`<div class="row"><span>الاسم:</span><strong>${escapeHtml(a.displayName||'-')}</strong></div><div class="row"><span>البريد:</span><strong>${escapeHtml(a.email)}</strong></div><div class="row"><span>النقاط:</span><strong style="color:#fbbf24;">${a.balance??0}</strong></div><div class="row"><span>الطلبات:</span><strong>${uo.length}</strong></div><div class="row"><span>الحالة:</span><strong>${a.blocked?'⛔ محظور':'✅ نشط'}</strong></div><div class="actions"><button class="btn-toggle" onclick="openPointsModal('${escapeHtml(a.uid)}','add')">+ زيادة نقاط</button><button class="btn-toggle" onclick="openPointsModal('${escapeHtml(a.uid)}','sub')">- خصم نقاط</button>${a.blocked?`<button class="btn-unblock" onclick="toggleBlock('${escapeHtml(a.uid)}')">فك الحظر</button>`:`<button class="btn-block" onclick="toggleBlock('${escapeHtml(a.uid)}')">حظر</button>`}</div>`;
+async function renderAdminAccounts(){
+    const c = document.getElementById('admin-panel-accounts');
+    if(!c) return;
+    c.innerHTML = '<div class="admin-empty">جاري تحميل الحسابات...</div>';
+
+    let accounts = [];
+
+    // 1) من Firestore (كل المستخدمين)
+    if (firestoreReady && db) {
+        try {
+            const snap = await db.collection('users').get();
+            snap.forEach(doc => {
+                const d = doc.data() || {};
+                accounts.push({
+                    uid: doc.id,
+                    email: d.email || '',
+                    displayName: d.displayName || (d.email ? d.email.split('@')[0] : 'مستخدم'),
+                    balance: typeof d.coins === 'number' ? d.coins : 0,
+                    blocked: !!d.blocked,
+                    ordersCount: Array.isArray(d.orders) ? d.orders.length : 0
+                });
+            });
+        } catch (e) {
+            addNotification('❌ فشل جلب الحسابات: ' + e.message, 'rejected');
+            return;
+        }
+    }
+
+    // 2) fallback: localStorage إذا Firestore غير جاهز
+    if (accounts.length === 0) {
+        accounts = loadAccounts();
+    }
+
+    if (accounts.length === 0) {
+        c.innerHTML = '<div class="admin-empty">لا توجد حسابات</div>';
+        return;
+    }
+
+    c.innerHTML = '';
+    accounts.forEach(a => {
+        const d = document.createElement('div');
+        d.className = 'admin-item';
+        const blockedCls = a.blocked ? ' off' : '';
+        d.innerHTML = `
+            <div class="row${blockedCls}"><span>الإيميل:</span><strong>${escapeHtml(a.email || '-')}</strong></div>
+            <div class="row"><span>الاسم:</span><strong>${escapeHtml(a.displayName || '-')}</strong></div>
+            <div class="row"><span>الرصيد:</span><strong>${formatCoins(a.balance || 0)} 🪙</strong></div>
+            <div class="row"><span>الطلبات:</span><strong>${a.ordersCount || 0}</strong></div>
+            <div class="row"><span>الحالة:</span><strong>${a.blocked ? '🚫 محظور' : '✅ نشط'}</strong></div>
+            <div class="actions">
+                <button class="btn-save" onclick="openPointsModal('${a.uid}','add')">+ زيادة نقاط</button>
+                <button class="btn-del" onclick="openPointsModal('${a.uid}','subtract')">- خصم نقاط</button>
+            </div>
+        `;
         c.appendChild(d);
     });
 }
 function openPointsModal(uid, action){ state.pendingPointsAction={uid,action}; document.getElementById('pointsModalTitle').textContent=action==='add'?'+ زيادة نقاط':'- خصم نقاط'; document.getElementById('pointsInput').value=''; document.getElementById('pointsModal').classList.remove('hidden'); setTimeout(()=>document.getElementById('pointsInput').focus(),100); }
 function closePointsModal(){ document.getElementById('pointsModal').classList.add('hidden'); state.pendingPointsAction=null; }
-function confirmPointsModal(){
-    const v=parseInt(document.getElementById('pointsInput').value);
-    if(!v||v<1){ alert('أدخل رقماً موجباً'); return; }
-    const act=state.pendingPointsAction; if(!act)return;
-    const accs=loadAccounts(); const i=accs.findIndex(a=>a.uid===act.uid); if(i<0){ closePointsModal(); return; }
-    if(act.action==='add') accs[i].balance=(accs[i].balance||0)+v;
-    else accs[i].balance=Math.max(0,(accs[i].balance||0)-v);
-    localStorage.setItem('coinquest_accounts',JSON.stringify(accs));
-    
-    // ⭐ تحديث Firestore
-    if(firestoreReady && db){
-        const delta = act.action === 'add' ? v : -v;
-        db.collection('users').doc(act.uid).update({
-            coins: firebase.firestore.FieldValue.increment(delta)
-        }).then(() => {
-            console.log('✅ Coins updated in Firestore:', act.uid, delta);
-        }).catch(e => {
-            console.error('❌ Firestore update error:', e);
-        });
+async function confirmPointsModal(){
+    const rawVal = parseFloat(document.getElementById('pointsInput').value);
+    if (!rawVal || rawVal <= 0) { alert('أدخل رقماً موجباً'); return; }
+    const v = Math.round(rawVal * 100) / 100; // منزلتان عشريتان كحد أقصى
+
+    const act = state.pendingPointsAction;
+    if (!act) return;
+
+    // ⭐ 1) نقرأ من Firestore أولاً (المصدر الحقيقي)
+    if (firestoreReady && db) {
+        try {
+            const doc = await db.collection('users').doc(act.uid).get();
+            if (!doc.exists) {
+                alert('المستخدم غير موجود في السحابة');
+                closePointsModal();
+                return;
+            }
+            const currentCoins = typeof doc.data().coins === 'number' ? doc.data().coins : 0;
+
+            // ⭐ 2) نتحقق من الرصيد قبل الخصم
+            if (act.action !== 'add' && currentCoins < v) {
+                alert('الرصيد غير كافٍ للخصم. الرصيد الحالي: ' + formatCoins(currentCoins));
+                closePointsModal();
+                return;
+            }
+
+            // ⭐ 3) نحدّث Firestore (المصدر الحقيقي)
+            const delta = act.action === 'add' ? v : -v;
+            await db.collection('users').doc(act.uid).update({
+                coins: firebase.firestore.FieldValue.increment(delta)
+            });
+            addNotification('✅ تم تحديث النقاط في السحابة', 'approved');
+        } catch (e) {
+            addNotification('❌ فشل تحديث Firestore: ' + e.message, 'rejected');
+            return;
+        }
     }
-    
-    if(state.uid===act.uid){ 
-        if(act.action==='add')state.balance+=v; 
-        else state.balance=Math.max(0,state.balance-v); 
-        saveAll(); 
-        updateBalanceDisplay(); 
+
+    // ⭐ 4) نحدّث localStorage (للتوافق مع الكود القديم، لكن Firestore هو المصدر)
+    try {
+        const accs = loadAccounts();
+        const i = accs.findIndex(a => a.uid === act.uid);
+        if (i >= 0) {
+            if (act.action === 'add') accs[i].balance = (accs[i].balance || 0) + v;
+            else accs[i].balance = Math.max(0, (accs[i].balance || 0) - v);
+            localStorage.setItem('coinquest_accounts', JSON.stringify(accs));
+        }
+    } catch (e) {}
+
+    // ⭐ 5) إذا كان المستخدم الحالي هو نفسه
+    if (state.uid === act.uid) {
+        if (act.action === 'add') state.balance += v;
+        else state.balance = Math.max(0, state.balance - v);
+        saveAll();
+        updateBalanceDisplay();
     }
-    closePointsModal(); 
-    renderAdminAccounts();
+
+    closePointsModal();
+    // ⭐ 6) نعيد رسم الحسابات من Firestore (لتحديث الرصيد في الواجهة)
+    if (typeof renderAdminAccounts === 'function') await renderAdminAccounts();
 }
 function toggleBlock(uid){
     const accs = loadAccounts();
