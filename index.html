@@ -2840,19 +2840,18 @@ async function loadUserCoinsFromFirestore(uid){
     }
 }
 async function ensureUserDoc(user) {
-    if (!firestoreReady || !db || !user) return { coins: 0, isNew: false };
+    if (!firestoreReady || !db || !user) return { coins: 0, orders: [], isNew: false };
     try {
         const ref = db.collection('users').doc(user.uid);
         const snap = await ref.get();
         if (snap.exists) {
             const d = snap.data() || {};
-            addNotification('🔎 d.coins = ' + d.coins + ' | type = ' + typeof d.coins, 'pending');
             return {
                 coins: typeof d.coins === 'number' ? d.coins : 0,
+                orders: Array.isArray(d.orders) ? d.orders : [],
                 isNew: false
             };
         }
-        // مستخدم جديد → إنشاء مستند افتراضي
         await ref.set({
             coins: 0,
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -2861,11 +2860,10 @@ async function ensureUserDoc(user) {
             orders: [],
             blocked: false
         });
-        console.log('✅ User doc created:', user.uid);
-        return { coins: 0, isNew: true };
+        return { coins: 0, orders: [], isNew: true };
     } catch (e) {
         console.error('❌ ensureUserDoc error:', e);
-        return { coins: 0, isNew: false };
+        return { coins: 0, orders: [], isNew: false };
     }
 }
 async function signInWithGoogle(){
@@ -3729,7 +3727,7 @@ function initFirebase(){
         if (firestoreReady && db) {
             try {
                 // 1) أنشئ/اجلب وثيقة المستخدم
-                const userData = await ensureUserDoc(u.uid, u.email, state.displayName);
+    const userData = await ensureUserDoc(u);            
 addNotification('✅ ensureUserDoc: coins=' + userData.coins + ', orders=' + (userData.orders ? userData.orders.length : 0), 'approved');
                 // 2) حدّث الرصيد والطلبات من Firestore
                 state.balance = userData.coins || 0;
